@@ -1,61 +1,87 @@
 <template>
-  <div class="flex flex-col gap-4">
-    <div class="chat chat-end">
-      <div class="chat-bubble">{{ input }}</div>
+  <article class="turn" aria-label="一輪問答">
+    <div class="turn-user">
+      <p class="bubble-user">{{ input }}</p>
     </div>
-    <div class="chat chat-start">
-      <div class="avatar placeholder self-end mr-1">
-        <div class="bg-success text-success-content rounded-full w-10">
-          <span class="text-sm">助</span>
-        </div>
-      </div>
-      <!--
-        等待狀態列。CPU-only 一題要數分鐘,只有 loading dots 的話使用者無從判斷
-        是還在跑還是當掉了,所以這裡同時給「在做什麼」與「跑了多久」。
-        文字來自後端的 status 事件(人話,不含工具名)。
-      -->
-      <div class="chat-header text-xs opacity-60 mb-1 flex items-center gap-1">
-        <template v-if="finished">
-          <Icon icon="mingcute:check-line" class="h-3 w-3" />
-          <span :title="`發問時間 ${startedAtText}`">耗時 {{ elapsedText }}</span>
-        </template>
-        <template v-else>
-          <span class="loading loading-spinner loading-xs"></span>
-          <span>{{ phase }}</span>
-          <span>· {{ elapsedText }}</span>
-        </template>
-      </div>
-      <div class="chat-bubble" :class="{ 'chat-bubble-error': outputError }">
-        <span v-if="aborted" class="text-sm opacity-70">已停止生成。</span>
-        <span
-          v-else-if="output.length === 0"
-          class="loading loading-dots loading-md"
-        ></span>
-        <VueMarkdown v-else :source="output" :plugins="markdownPlugins" class="overflow-auto" />
-        <CourseCandidates v-if="candidates.length" :courses="candidates" />
-        <SchedulePlans v-if="plans.length" :plans="plans" />
+
+    <div class="turn-assistant">
+      <span class="turn-avatar" aria-hidden="true">
+        <Icon icon="mingcute:school-line" class="h-5 w-5" />
+      </span>
+      <div class="turn-body">
         <!--
-          錯誤獨立顯示,不進 markdown 串流。技術細節預設摺疊,但一定看得到 ——
-          先前它被丟棄,畫面上只剩「系統發生錯誤」,連是哪個例外都不知道。
+          等待狀態列。CPU-only 一題要數分鐘,只有 loading 動畫的話使用者無從判斷
+          是還在跑還是當掉了,所以這裡同時給「在做什麼」與「跑了多久」。
+          文字來自後端的 status 事件(人話,不含工具名)。
         -->
-        <div v-if="errorMessage" class="mt-2 text-sm">
-          <p>{{ errorMessage }}</p>
-          <details v-if="errorDetail" class="mt-1">
-            <summary class="cursor-pointer text-xs opacity-70">技術細節</summary>
-            <pre
-              class="mt-1 text-xs whitespace-pre-wrap break-all opacity-80"
-            >{{ errorDetail }}</pre>
-          </details>
+        <p class="turn-status">
+          <template v-if="finished && errorMessage">
+            <Icon icon="mingcute:warning-line" class="h-4 w-4 status-failed" aria-hidden="true" />
+            <span :title="`發問時間 ${startedAtText}`">沒有完成 · 耗時 {{ elapsedText }}</span>
+          </template>
+          <template v-else-if="finished">
+            <Icon icon="mingcute:check-circle-line" class="h-4 w-4 status-done" aria-hidden="true" />
+            <span :title="`發問時間 ${startedAtText}`">耗時 {{ elapsedText }}</span>
+          </template>
+          <template v-else>
+            <span class="loading loading-spinner loading-xs" aria-hidden="true"></span>
+            <span aria-live="polite">{{ phase }}</span>
+            <span>· {{ elapsedText }}</span>
+          </template>
+        </p>
+
+        <div class="answer-card" :class="{ 'is-error': outputError }">
+          <div v-if="aborted" class="flex flex-wrap items-center gap-3">
+            <p class="text-gray-600">已停止生成。</p>
+            <button type="button" class="btn btn-sm btn-ghost" @click="emits('retry', input)">
+              <Icon icon="mingcute:refresh-2-line" class="h-4 w-4" aria-hidden="true" />
+              重新回答
+            </button>
+          </div>
+          <!-- 還沒有字:用跟答案形狀一樣的骨架,比轉圈圈更不焦慮 -->
+          <div v-else-if="output.length === 0 && !errorMessage && !finished" class="flex flex-col gap-2" aria-hidden="true">
+            <span class="ui-skeleton h-4 w-11/12"></span>
+            <span class="ui-skeleton h-4 w-9/12"></span>
+            <span class="ui-skeleton h-4 w-7/12"></span>
+          </div>
+          <VueMarkdown v-else-if="output.length" :source="output" :plugins="markdownPlugins" class="answer-markdown" />
+          <p v-else-if="!errorMessage && !candidates.length && !plans.length" class="text-gray-600">
+            這一題沒有產生回答,可以換個問法再試一次。
+          </p>
+          <CourseCandidates v-if="candidates.length" :courses="candidates" />
+          <SchedulePlans v-if="plans.length" :plans="plans" />
+
+          <!--
+            錯誤:先用人話說發生什麼事、給「重試」;技術細節預設摺疊(回報問題時用得到,
+            先前它被丟棄,畫面上只剩「系統發生錯誤」,連是哪個例外都不知道)。
+          -->
+          <div v-if="errorMessage" class="ui-alert ui-alert-danger mt-3" role="alert">
+            <Icon icon="mingcute:warning-line" class="h-5 w-5" aria-hidden="true" />
+            <div class="grow min-w-0 flex flex-col gap-2">
+              <p>{{ errorMessage }}可以再試一次,或換個問法。</p>
+              <div>
+                <button type="button" class="btn btn-sm" @click="emits('retry', input)">
+                  <Icon icon="mingcute:refresh-2-line" class="h-4 w-4" aria-hidden="true" />
+                  重試這一題
+                </button>
+              </div>
+              <details v-if="errorDetail">
+                <summary class="cursor-pointer text-xs text-gray-600">回報問題用的詳細資訊</summary>
+                <pre class="mt-1 text-xs whitespace-pre-wrap break-all text-gray-600">{{ errorDetail }}</pre>
+              </details>
+            </div>
+          </div>
         </div>
+
         <Teleport to="#StopGeneration">
-          <button class="btn" @click="close" v-if="canStop">
-            <Icon icon="mingcute:stop-line" class="w-4 h-4" />
+          <button v-if="canStop" type="button" class="btn" @click="close">
+            <Icon icon="mingcute:stop-circle-line" class="h-5 w-5" aria-hidden="true" />
             停止生成
           </button>
         </Teleport>
       </div>
     </div>
-  </div>
+  </article>
 </template>
 
 <script setup lang="ts">
@@ -73,6 +99,7 @@ const props = defineProps<{
 const emits = defineEmits<{
   (e: "finish", message: ChatMessage): void;
   (e: "error"): void;
+  (e: "retry", question: string): void;
 }>();
 
 // 回答裡的 Markdown 圖片一律不渲染。圖片會被瀏覽器自動載入,網址可以夾帶資料:
@@ -102,3 +129,81 @@ const {
   onError: () => emits("error"),
 });
 </script>
+
+<style scoped>
+/* 兩個助理的對話外觀一致(同樣的功能用同樣的元件):這裡的樣式與 AssistantChat.vue 同一套 */
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.turn-user {
+  display: flex;
+  justify-content: flex-end;
+}
+/* 使用者的話用淺藍泡泡、政大藍字,助理的回答用白色卡片:一眼分得出誰說的 */
+.bubble-user {
+  max-width: 85%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
+  background-color: var(--color-primary-surface-strong);
+  color: var(--color-primary-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.turn-assistant {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.turn-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary-surface);
+  color: var(--color-primary-text);
+}
+.turn-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.turn-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--space-8);
+  color: var(--color-gray-600);
+  font-size: var(--text-sm);
+}
+.status-failed {
+  flex: none;
+  color: var(--color-danger);
+}
+.status-done {
+  color: var(--color-success);
+}
+.answer-card {
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-sm) var(--radius-lg) var(--radius-lg) var(--radius-lg);
+  background-color: var(--color-gray-0);
+  box-shadow: var(--shadow-sm);
+}
+@media (min-width: 768px) {
+  .answer-card {
+    padding: var(--space-4) var(--space-6);
+    font-size: var(--text-lg);
+  }
+  .bubble-user {
+    font-size: var(--text-lg);
+  }
+}
+</style>

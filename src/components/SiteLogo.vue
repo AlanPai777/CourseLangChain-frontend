@@ -1,14 +1,23 @@
 <template>
-  <span class="site-logo" :class="shape" :style="{ width: px, height: px, background: failed ? color : '#fff' }" :title="name || host">
+  <!-- 純裝飾:旁邊一定有網站名稱或網址,所以圖片用 alt="" -->
+  <span
+    class="site-logo"
+    :class="[shape, { 'is-fallback': !host || failed }]"
+    :style="{ width: px, height: px }"
+    :title="name || host"
+    aria-hidden="true"
+  >
     <img
       v-if="host && !failed"
       :src="`https://${host}/favicon.ico`"
-      :alt="name || host"
+      alt=""
+      :width="size"
+      :height="size"
       referrerpolicy="no-referrer"
       loading="lazy"
       @error="failed = true"
     />
-    <span v-else class="letter" :style="{ fontSize: Math.round(size * 0.5) + 'px' }">{{ letter }}</span>
+    <span v-else class="letter" :class="{ 'is-large': size >= 32 }">{{ letter }}</span>
   </span>
 </template>
 
@@ -17,37 +26,53 @@ import { computed, ref } from "vue";
 
 /**
  * 網站標誌:先試網站自己的小圖示(favicon,由使用者的瀏覽器直接載入,不經我們的後端);
- * 載入失敗(沒有這個檔、被擋、憑證有問題)就退回名稱第一個字的彩色圓形。
- * 還沒驗證政大各站的 /favicon.ico 是否都存在,demo 看過效果再決定要不要另外建圖示表。
+ * 載入失敗(沒有這個檔、被擋、憑證有問題)就退回名稱第一個字。
+ * 退回的字一律用政大藍的淡底(只用一種品牌色),原本依網址算出的 8 種顏色不再使用。
  */
 const props = withDefaults(defineProps<{ host: string; name?: string; size?: number; shape?: "circle" | "square" }>(), {
-  size: 22,
+  size: 24,
   shape: "circle",
 });
 
 const failed = ref(false);
 const px = computed(() => `${props.size}px`);
 const letter = computed(() => ((props.name || props.host || "?").trim()[0] ?? "?").toUpperCase());
-const PALETTE = ["#8c2f39", "#4b6a8a", "#5b7f5a", "#9a6a2a", "#6a4f8a", "#2f7a7a", "#8a5a6a", "#5a6a8a"];
-const color = computed(() => {
-  let h = 0;
-  for (const ch of props.host || "") h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return PALETTE[h % PALETTE.length];
-});
 </script>
 
 <style scoped>
 .site-logo {
-  flex: none;
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
   box-sizing: border-box;
-  border: 1px solid var(--line, #e6ddcc);
+  overflow: hidden;
+  border: 1px solid var(--color-gray-200);
+  /* favicon 多半是畫在白底上的深色圖,深色模式也墊白底才看得到 */
+  background-color: var(--color-favicon-plate);
 }
-.site-logo.circle { border-radius: 999px; }
-.site-logo.square { border-radius: 6px; }
-.site-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.site-logo .letter { color: #fff; font-weight: 700; line-height: 1; }
+.site-logo.is-fallback {
+  background-color: var(--color-primary-surface);
+}
+.site-logo.circle {
+  border-radius: var(--radius-full);
+}
+.site-logo.square {
+  border-radius: var(--radius-sm);
+}
+.site-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.letter {
+  color: var(--color-primary-text);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+}
+.letter.is-large {
+  font-size: var(--text-base);
+}
 </style>

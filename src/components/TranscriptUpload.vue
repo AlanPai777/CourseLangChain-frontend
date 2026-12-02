@@ -1,82 +1,88 @@
 <template>
-  <div class="bg-base-200 rounded-xl p-4 flex flex-col gap-2 text-left">
-    <div class="flex items-center gap-2">
-      <Icon icon="mingcute:file-import-line" class="h-5 w-5 shrink-0" />
-      <span class="font-bold">上傳成績單,讓排課更貼近你(選用)</span>
+  <section class="ui-card p-4 sm:p-6 flex flex-col gap-3" aria-labelledby="transcript-title">
+    <div class="flex items-center gap-3">
+      <span class="ui-icon-chip" aria-hidden="true">
+        <Icon icon="mingcute:file-import-line" class="h-5 w-5" />
+      </span>
+      <h3 id="transcript-title" class="font-bold">上傳成績單,讓排課更貼近你</h3>
+      <span class="badge">選填</span>
     </div>
 
     <template v-if="!profile.has_profile">
-      <p class="text-sm opacity-80 leading-relaxed">
-        到
-        <span class="font-mono">iNCCU</span>
-        →「課業學習」頁面下載成績單 JSON 後上傳,助理就能避開你已經修過的課,
+      <p class="text-sm text-gray-600">
+        到 iNCCU →「課業學習」下載成績單檔案(.json)後上傳,助理就會避開你修過的課,
         並優先補你還缺的畢業學分。
       </p>
-
-      <label for="transcript-upload" class="w-fit">
-        <div
-          class="btn btn-sm btn-primary"
-          :class="{ 'btn-disabled': uploading }"
-        >
-          <span v-if="uploading" class="loading loading-spinner loading-xs"></span>
-          <Icon v-else icon="mingcute:upload-line" class="h-4 w-4" />
-          選擇成績單 JSON
-        </div>
+      <div>
+        <!-- 用真的按鈕觸發檔案選擇:原本是 label 包著隱藏的 input,鍵盤按不到 -->
+        <button type="button" class="btn" :disabled="uploading" @click="fileInput?.click()">
+          <span v-if="uploading" class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+          <Icon v-else icon="mingcute:upload-2-line" class="h-5 w-5" aria-hidden="true" />
+          {{ uploading ? "讀取中…" : "選擇成績單檔案" }}
+        </button>
         <input
-          id="transcript-upload"
+          ref="fileInput"
           type="file"
           accept="application/json,.json"
+          class="sr-only"
+          tabindex="-1"
+          aria-hidden="true"
           @change="handleFile"
-          :disabled="uploading"
-          hidden
         />
-      </label>
+      </div>
     </template>
 
     <template v-else>
-      <p class="text-sm">
-        已讀取
-        <span class="font-medium">{{ profile.grade_label || profile.department }}</span>
-        的修課狀況:已修
-        <span class="font-medium">{{ profile.completed_count }}</span> 門
-        <template v-if="profile.earned_credits != null">
-          ・ {{ profile.earned_credits }} /
-          {{ profile.graduation_credits ?? "?" }} 學分
-        </template>
-      </p>
-      <div v-if="profile.graduation_gaps?.length" class="flex flex-wrap gap-1">
-        <span
-          v-for="gap in profile.graduation_gaps"
-          :key="gap"
-          class="badge badge-outline badge-sm"
-        >
-          {{ gap }}
+      <p class="ui-alert ui-alert-success" role="status">
+        <Icon icon="mingcute:check-circle-line" class="h-5 w-5" aria-hidden="true" />
+        <span>
+          已讀取 <span class="font-medium">{{ profile.grade_label || profile.department }}</span>
+          的修課狀況:已修 <span class="font-medium">{{ profile.completed_count }}</span> 門
+          <template v-if="profile.earned_credits != null">
+            ・ {{ profile.earned_credits }} / {{ profile.graduation_credits ?? "?" }} 學分
+          </template>
         </span>
+      </p>
+      <div v-if="profile.graduation_gaps?.length" class="flex flex-col gap-2">
+        <p class="text-sm text-gray-600">還缺的畢業學分</p>
+        <ul class="flex flex-wrap gap-2">
+          <li v-for="gap in profile.graduation_gaps" :key="gap" class="badge badge-primary">{{ gap }}</li>
+        </ul>
       </div>
-      <button class="btn btn-ghost btn-xs w-fit" @click="remove">
-        <Icon icon="mingcute:delete-2-line" class="h-4 w-4" />
-        移除我的成績單資料
-      </button>
+      <div>
+        <button type="button" class="btn btn-ghost" @click="confirmRemove">
+          <Icon icon="mingcute:delete-2-line" class="h-5 w-5" aria-hidden="true" />
+          移除我的成績單資料
+        </button>
+      </div>
     </template>
 
-    <p v-if="error" class="text-sm text-error">{{ error }}</p>
+    <p v-if="error" class="field-error" role="alert">
+      <Icon icon="mingcute:warning-line" class="h-5 w-5" aria-hidden="true" />
+      <span>{{ error }}</span>
+    </p>
 
     <!-- 隱私聲明:無論上傳前後都顯示 -->
-    <p class="text-xs opacity-60 leading-relaxed border-t border-base-300 pt-2">
-      <Icon icon="mingcute:lock-line" class="h-3 w-3 inline align-text-bottom" />
-      我們<span class="font-medium">不會儲存</span>你的成績單。檔案內容只用來讀出「修過哪些課、還缺哪些學分」,
-      姓名、學號、聯絡方式、成績分數與排名一律不會被取用;資料只存在這次的對話中,
+    <p class="text-xs text-gray-600 border-t border-gray-200 pt-3">
+      <Icon icon="mingcute:lock-line" class="h-4 w-4 inline align-text-bottom" aria-hidden="true" />
+      我們<span class="font-medium">不會儲存</span>你的成績單。檔案只用來讀出「修過哪些課、還缺哪些學分」,
+      姓名、學號、聯絡方式、成績分數與排名一律不會被取用;資料只存在這次對話中,
       關掉頁面就消失,你也可以隨時按上面的按鈕移除。
     </p>
-  </div>
+  </section>
 </template>
 
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { onMounted, ref } from "vue";
 import { Icon } from "@iconify/vue";
 import { useProfile } from "../composables/useProfile";
+import { useConfirm } from "../composables/useConfirm";
+import { useToast } from "../composables/useToast";
 
 const { profile, uploading, error, refresh, upload, remove } = useProfile();
+const { confirm } = useConfirm();
+const { show: toast } = useToast();
+const fileInput = ref<HTMLInputElement | null>(null);
 
 const handleFile = async (e: Event) => {
   const input = e.target as HTMLInputElement;
@@ -85,7 +91,25 @@ const handleFile = async (e: Event) => {
   await upload(file);
   // 清掉 input,讓同一個檔案可以重選
   input.value = "";
+  if (profile.value.has_profile) toast("已讀取你的成績單");
 };
 
-onMounted(refresh);
+// 移除後要重新上傳才拿得回來,先確認
+const confirmRemove = async () => {
+  const ok = await confirm({
+    title: "移除成績單資料?",
+    body: "移除後助理就不會再參考你的修課紀錄;需要的話可以再上傳一次。",
+    confirmText: "移除",
+    danger: true,
+  });
+  if (!ok) return;
+  await remove();
+  toast("已移除成績單資料");
+};
+
+onMounted(() => {
+  refresh().catch(() => {
+    /* 讀不到就維持「尚未上傳」 */
+  });
+});
 </script>

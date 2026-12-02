@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <!-- 示意圖:之後換成「政大 AI 助手」的截圖或照片(見 src/config/landingEntries.ts) -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4f7fd"/>
+      <stop offset="1" stop-color="#dfe7f8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#bg)"/>
+  <!-- 視窗 -->
+  <rect x="100" y="90" width="1400" height="860" rx="28" fill="#ffffff" stroke="#cdd8f3" stroke-width="3"/>
+  <path d="M100 118a28 28 0 0 1 28-28h1344a28 28 0 0 1 28 28v62H100z" fill="#e4ebf9"/>
+  <rect x="140" y="117" width="36" height="36" rx="10" fill="#19348f"/>
+  <rect x="192" y="125" width="170" height="20" rx="10" fill="#cdd8f3"/>
+  <!-- 使用者的問題 -->
+  <rect x="860" y="225" width="420" height="62" rx="24" fill="#e4ebf9"/>
+  <rect x="895" y="247" width="300" height="18" rx="9" fill="#19348f" fill-opacity="0.45"/>
+  <!-- 助手:查詢中的膠囊 + 答案卡片 -->
+  <circle cx="338" cy="335" r="22" fill="#e4ebf9"/>
+  <rect x="378" y="315" width="300" height="42" rx="21" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+  <circle cx="404" cy="336" r="9" fill="#16a34a"/>
+  <rect x="424" y="328" width="220" height="16" rx="8" fill="#cbd5e1"/>
+  <rect x="378" y="377" width="902" height="330" rx="22" fill="#ffffff" stroke="#e2e8f0" stroke-width="3"/>
+  <rect x="412" y="412" width="760" height="20" rx="10" fill="#e2e8f0"/>
+  <rect x="412" y="452" width="820" height="20" rx="10" fill="#e2e8f0"/>
+  <rect x="412" y="492" width="640" height="20" rx="10" fill="#e2e8f0"/>
+  <rect x="412" y="546" width="830" height="120" rx="14" fill="#f4f7fd"/>
+  <rect x="440" y="574" width="260" height="18" rx="9" fill="#19348f" fill-opacity="0.75"/>
+  <rect x="440" y="610" width="560" height="16" rx="8" fill="#cdd8f3"/>
+  <!-- 來源 -->
+  <rect x="378" y="727" width="330" height="48" rx="24" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+  <circle cx="408" cy="751" r="14" fill="#cdd8f3"/>
+  <circle cx="428" cy="751" r="14" fill="#e4ebf9" stroke="#ffffff" stroke-width="3"/>
+  <circle cx="448" cy="751" r="14" fill="#cdd8f3" stroke="#ffffff" stroke-width="3"/>
+  <rect x="476" y="743" width="200" height="16" rx="8" fill="#cbd5e1"/>
+  <!-- 輸入框 -->
+  <rect x="320" y="815" width="960" height="100" rx="26" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+  <rect x="352" y="840" width="380" height="18" rx="9" fill="#e2e8f0"/>
+  <rect x="352" y="875" width="120" height="28" rx="14" fill="#e4ebf9"/>
+  <circle cx="1235" cy="880" r="24" fill="#2f4fb5"/>
+  <!-- 標籤:提醒這是示意圖 -->
+  <rect x="1328" y="30" width="172" height="42" rx="21" fill="#ffffff" stroke="#cdd8f3" stroke-width="2"/>
+  <text x="1414" y="58" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="700" fill="#19348f" letter-spacing="4">PREVIEW</text>
+</svg>

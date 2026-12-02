@@ -3,13 +3,13 @@
     type="button"
     role="switch"
     class="live-switch"
-    :class="{ 'is-on': modelValue && !disabled, 'is-disabled': disabled }"
+    :class="{ 'is-on': modelValue && !disabled }"
     :aria-checked="modelValue && !disabled"
     :disabled="disabled"
-    :title="disabled ? '管理者已關閉現場查詢(LIVE_FETCH=off)' : '開啟時，回答前會先到官網核對資料'"
+    :title="disabled ? '管理者目前關閉了「查現場」,答案會直接用資料庫的內容' : '開啟時,回答前會先到官網核對資料(比較慢,但比較新)'"
     @click="emit('update:modelValue', !modelValue)"
   >
-    <span class="track"><span class="knob" /></span>
+    <span class="track" aria-hidden="true"><span class="knob" /></span>
     <span>查現場</span>
   </button>
 </template>
@@ -24,36 +24,63 @@ const emit = defineEmits<{ (e: "update:modelValue", value: boolean): void }>();
 .live-switch {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 12px 4px 6px;
-  border-radius: 999px;
-  border: 1px solid var(--line, #e6ddcc);
-  background: var(--surface, #fff);
-  color: var(--ink, #2a241d);
-  font-size: 14px;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-full);
+  background-color: var(--color-gray-0);
+  color: var(--color-gray-900);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   cursor: pointer;
   user-select: none;
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
-.live-switch.is-on { background: var(--accent-soft, #f3e3e0); }
-.live-switch.is-disabled { opacity: 0.55; cursor: not-allowed; }
+.live-switch:hover {
+  background-color: var(--color-gray-100);
+}
+.live-switch.is-on {
+  border-color: var(--color-primary-100);
+  background-color: var(--color-primary-surface);
+  color: var(--color-primary-text);
+}
+.live-switch:disabled {
+  color: var(--color-gray-400);
+  cursor: not-allowed;
+}
 .track {
   position: relative;
-  width: 34px;
-  height: 20px;
-  border-radius: 999px;
-  background: #c9bfae;
-  transition: background 0.15s ease;
+  width: var(--space-8);
+  height: var(--space-4);
+  border-radius: var(--radius-full);
+  /* 關閉狀態的軌道也要跟底色有 3:1 對比,才看得出這是一個開關 */
+  background-color: var(--color-gray-600);
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
-.is-on .track { background: var(--accent, #8c2f39); }
+.is-on .track {
+  background-color: var(--color-primary-600);
+}
+.live-switch:disabled .track {
+  background-color: var(--color-gray-200);
+}
 .knob {
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  border-radius: 999px;
-  background: #fff;
-  transition: transform 0.15s ease;
+  /* 軌道 16px、圓點 12px,上下左右各留半個 space-1 */
+  top: calc(var(--space-1) / 2);
+  left: calc(var(--space-1) / 2);
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-full);
+  background-color: var(--color-on-primary);
+  transition: transform var(--duration-fast) var(--ease-out);
 }
-.is-on .knob { transform: translateX(14px); }
+.is-on .knob {
+  transform: translateX(var(--space-4));
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .live-switch {
+    min-height: var(--control-h-touch);
+  }
+}
 </style>

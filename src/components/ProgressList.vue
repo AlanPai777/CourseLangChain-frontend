@@ -1,17 +1,17 @@
 <template>
   <div class="progress-list">
     <template v-for="it in items" :key="it.id">
-      <div v-if="it.type === 'note'" class="pl-note">{{ it.text }}</div>
+      <p v-if="it.type === 'note'" class="pl-note">{{ it.text }}</p>
 
       <div v-else class="pl-group">
         <button type="button" class="pl-head" :aria-expanded="!!open[it.id]" @click="toggle(it.id)">
           <span class="pl-verb">{{ VERB_LABEL[it.verb] ?? it.verb }}</span>
           <span class="pl-title">{{ it.title }}</span>
-          <Icon icon="mingcute:right-line" class="pl-chev" :class="{ 'is-open': open[it.id] }" />
+          <Icon icon="mingcute:right-line" class="pl-chev" :class="{ 'is-open': open[it.id] }" aria-hidden="true" />
         </button>
 
         <div v-if="open[it.id]" class="pl-rows">
-          <div v-if="!it.rows.length" class="pl-empty">沒有找到相關頁面</div>
+          <p v-if="!it.rows.length" class="pl-empty">沒有找到相關頁面</p>
           <template v-for="r in it.rows" :key="r.id">
             <component
               :is="r.url ? 'a' : 'div'"
@@ -25,9 +25,12 @@
               </span>
               <StateChip :state="r.state" :label="r.label" />
               <span class="pl-time">{{ r.time }}</span>
-              <Icon v-if="r.url" icon="mingcute:arrow-right-up-line" class="pl-open" />
+              <template v-if="r.url">
+                <Icon icon="mingcute:arrow-right-up-line" class="pl-open" aria-hidden="true" />
+                <span class="sr-only">(另開新分頁)</span>
+              </template>
             </component>
-            <div v-if="r.tlsUnverified" class="pl-small">系統讀取此站時未驗證憑證。</div>
+            <p v-if="r.tlsUnverified" class="pl-small">系統讀取這個網站時沒有驗證憑證。</p>
           </template>
         </div>
       </div>
@@ -56,51 +59,129 @@ const toggle = (id: string) => {
 
 <style scoped>
 .progress-list {
-  border: 1px solid var(--line, #e6ddcc);
-  border-radius: 12px;
-  background: var(--surface, #fff);
-  padding: 4px 0;
   overflow: hidden;
+  padding: var(--space-1) 0;
+  border: 1px solid var(--color-gray-200);
+  border-left: var(--space-1) solid var(--color-primary-100);
+  border-radius: var(--radius-md);
+  background-color: var(--color-gray-0);
+  font-size: var(--text-sm);
 }
-.pl-note { padding: 6px 16px; font-size: 15px; color: var(--ink-soft, #746a5d); line-height: 1.5; }
+.pl-note {
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-gray-600);
+}
 .pl-head {
-  width: 100%;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 16px;
-  background: transparent;
-  border: 0;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-h);
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-gray-900);
   text-align: left;
-  color: var(--ink, #2a241d);
-  font-size: 15px;
-  cursor: pointer;
 }
-.pl-head:hover { background: var(--accent-soft, #f3e3e0); }
-.pl-verb { flex: none; color: var(--ink-faint, #a89d8c); }
-.pl-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pl-chev { flex: none; width: 14px; height: 14px; color: var(--ink-faint, #a89d8c); transition: transform 0.15s ease; }
-.pl-chev.is-open { transform: rotate(90deg); }
-.pl-rows { background: #faf6ee; border-top: 1px solid #f1e9da; border-bottom: 1px solid #f1e9da; margin: 2px 0 4px; }
-.pl-empty { padding: 8px 28px; font-size: 14px; color: var(--ink-faint, #a89d8c); }
+.pl-head:hover {
+  background-color: var(--color-primary-surface);
+}
+.pl-verb {
+  flex: none;
+  color: var(--color-primary-text);
+  font-weight: var(--weight-medium);
+}
+.pl-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pl-chev {
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  color: var(--color-gray-600);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+.pl-chev.is-open {
+  transform: rotate(90deg);
+}
+.pl-rows {
+  margin: var(--space-1) 0;
+  border-top: 1px solid var(--color-gray-200);
+  border-bottom: 1px solid var(--color-gray-200);
+  background-color: var(--color-gray-50);
+}
+.pl-empty {
+  padding: var(--space-2) var(--space-8);
+  color: var(--color-gray-600);
+}
 .pl-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 14px 7px 28px;
-  border-top: 1px solid #f1e9da;
-  color: var(--ink, #2a241d);
+  gap: var(--space-3);
+  min-height: var(--control-h);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-8);
+  border-top: 1px solid var(--color-gray-200);
+  color: var(--color-gray-900);
   text-decoration: none;
-  font-size: 14px;
 }
-a.pl-row:hover { background: var(--accent-soft, #f3e3e0); }
-.pl-main { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
-.pl-row-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pl-host { flex: none; font-size: 12px; color: var(--ink-faint, #a89d8c); }
-.pl-time { flex: none; min-width: 90px; text-align: right; font-size: 12px; color: var(--ink-soft, #746a5d); }
-.pl-open { flex: none; width: 14px; height: 14px; color: var(--ink-soft, #746a5d); }
-.pl-small { padding: 0 14px 6px 62px; font-size: 12px; color: #7d5610; }
-@media (max-width: 640px) {
-  .pl-host, .pl-time { display: none; }
+.pl-row:first-child {
+  border-top: 0;
+}
+a.pl-row:hover {
+  background-color: var(--color-primary-surface);
+}
+.pl-main {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.pl-row-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pl-host,
+.pl-time {
+  flex: none;
+  color: var(--color-gray-600);
+  font-size: var(--text-xs);
+}
+.pl-time {
+  min-width: 6rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pl-open {
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  color: var(--color-primary-text);
+}
+.pl-small {
+  padding: 0 var(--space-4) var(--space-2) var(--space-16);
+  color: var(--color-gray-600);
+  font-size: var(--text-xs);
+}
+@media (max-width: 639px) {
+  .pl-host,
+  .pl-time {
+    display: none;
+  }
+  .pl-row {
+    padding-left: var(--space-4);
+  }
+  .pl-small {
+    padding-left: var(--space-4);
+  }
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .pl-head,
+  a.pl-row {
+    min-height: var(--control-h-touch);
+  }
 }
 </style>

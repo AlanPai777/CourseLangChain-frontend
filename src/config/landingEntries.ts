@@ -1,0 +1,43 @@
+/**
+ * 首頁的兩個入口(政大選課助理、政大 AI 助手),包含卡片上方的展示圖片。
+ *
+ * 換成自己的圖片:把檔案放進 public/landing/(例如 public/landing/schedule.png),
+ * 再把下面的 image.src 改成 "/landing/schedule.png",順便改 alt(給看不到圖的人的說明)。
+ * 建議比例 16:10(例如 1600×1000)、PNG / JPG / WebP;截圖或照片都可以,超出比例的部分會被裁掉。
+ */
+export interface LandingEntry {
+  to: string;
+  icon: string;
+  title: string;
+  desc: string;
+  cta: string;
+  badge: string;
+  image: { src: string; alt: string };
+}
+
+export const landingEntries: LandingEntry[] = [
+  {
+    to: "/schedule",
+    icon: "mingcute:calendar-2-line",
+    title: "政大選課助理",
+    desc: "用說的找課、看課綱、排出不衝堂的課表,還能估算志願序要排第幾。",
+    cta: "開始排課",
+    badge: "",
+    image: {
+      src: "/landing/schedule-preview.svg",
+      alt: "選課助理的畫面示意:左邊是對話,右邊是週課表",
+    },
+  },
+  {
+    to: "/assistant",
+    icon: "mingcute:chat-3-line",
+    title: "政大 AI 助手",
+    desc: "校園生活與各處室規定的問答,不需要先建課表,直接問就好。",
+    cta: "開始提問",
+    badge: "測試版",
+    image: {
+      src: "/landing/assistant-preview.svg",
+      alt: "AI 助手的畫面示意:提問、查詢過程與附來源的回答",
+    },
+  },
+];

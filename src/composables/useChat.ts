@@ -212,7 +212,7 @@ export function useChat(options: UseChatOptions) {
     // 帶 error 的 payload 是後端的例外回報。刻意不併進 output。
     if (payload.error) {
       outputError.value = true;
-      errorMessage.value = payload.data ?? "系統發生錯誤";
+      errorMessage.value = payload.data ?? "助理處理這一題時出了問題。";
       errorDetail.value = String(payload.error);
       return;
     }
