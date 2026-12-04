@@ -1,5 +1,5 @@
 <template>
-  <div class="h-full flex flex-col">
+  <div class="assistant-page h-full flex flex-col">
     <NavBar
       title="政大 AI 助手"
       icon="mingcute:chat-3-line"
@@ -14,7 +14,18 @@
       :class="history.length === 0 ? 'is-empty overflow-auto' : 'overflow-hidden'"
     >
       <!-- 對話中:訊息清單 -->
-      <div v-if="history.length" ref="scrollBox" class="grow overflow-auto">
+      <!--
+        relative 不能拿掉:裡面的 sr-only 文字是絕對定位,捲動區沒有定位基準時,它們會算到整個頁面上,
+        把頁面撐得比視窗高。
+      -->
+      <div v-if="history.length" ref="scrollBox"
+        class="relative grow overflow-auto"
+        @scroll="onThreadScroll"
+        @wheel.passive="noteUserInput"
+        @touchmove.passive="noteUserInput"
+        @keydown="noteUserInput"
+        @pointerdown="holdPointer"
+      >
         <div class="thread">
           <AssistantChat
             v-for="(i, idx) in history"
@@ -31,7 +42,6 @@
             @requery="requeryLive"
             @retry="ask"
           />
-          <div ref="scrollTarget" />
         </div>
       </div>
 
@@ -111,7 +121,7 @@
 
 <script setup lang="ts">
 import axios from "axios";
-import { onMounted, ref } from "vue";
+import { nextTick, onActivated, onMounted, ref } from "vue";
 import { Icon } from "@iconify/vue";
 import NavBar from "../components/NavBar.vue";
 import AssistantChat from "../components/AssistantChat.vue";
@@ -121,21 +131,74 @@ import { useAssistantPrefs } from "../composables/useAssistantPrefs";
 import { useConfirm } from "../composables/useConfirm";
 import { ASSISTANT_CONFIG_URL } from "../config/assistant";
 
-const scrollTarget = ref<HTMLDivElement | null>(null);
 const scrollBox = ref<HTMLDivElement | null>(null);
 
-const isNearBottom = () => {
+// 要不要跟著回答往下捲,看的是使用者有沒有往上滑,不是「離底部多遠」:新內容一次長很多時,
+// 用距離判斷會以為使用者走開了而不再跟。畫面自己也會往上移(答案開始出字時進度清單收合,內容變短),
+// 所以只有使用者正在操作捲動時的上移才算數。
+let followBottom = true;
+let lastTop = 0;
+let lastInput = -Infinity;
+let pointerHeld = false; // 拖著捲軸的期間
+// 滾輪放開後瀏覽器的平滑捲動還會持續一小段,這段時間內的捲動仍算使用者的
+const INPUT_WINDOW_MS = 600;
+
+const noteUserInput = () => {
+  lastInput = performance.now();
+};
+
+const holdPointer = () => {
+  pointerHeld = true;
+  noteUserInput();
+  const release = () => {
+    pointerHeld = false;
+    noteUserInput();
+    window.removeEventListener("pointerup", release);
+    window.removeEventListener("pointercancel", release);
+  };
+  window.addEventListener("pointerup", release);
+  window.addEventListener("pointercancel", release);
+};
+
+const onThreadScroll = () => {
   const el = scrollBox.value;
-  if (!el) return true;
-  return el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  if (!el) return;
+  const fromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+  const byUser = pointerHeld || performance.now() - lastInput < INPUT_WINDOW_MS;
+  // 使用者往上滑就停止跟隨,滑回底部附近就恢復
+  if (byUser && el.scrollTop < lastTop && fromBottom > 1) followBottom = false;
+  else if (fromBottom < 24) followBottom = true;
+  lastTop = el.scrollTop;
+};
+
+// 只捲訊息區本身。scrollIntoView 會連外層一起捲,外層是 overflow: hidden,使用者捲不回來。
+const scrollToBottom = () => {
+  const el = scrollBox.value;
+  if (el) el.scrollTop = el.scrollHeight;
 };
 
 const startAutoScroll = () => {
   clearInterval(timer.value);
   timer.value = setInterval(() => {
-    if (isNearBottom()) scrollTarget.value?.scrollIntoView({ behavior: "smooth" });
+    if (followBottom) scrollToBottom();
   }, 300);
 };
+
+/** 這一輪結束:停掉定時捲動,最後再捲一次,讓答案下方才出現的按鈕看得到。 */
+const stopAutoScroll = () => {
+  clearInterval(timer.value);
+  nextTick(() => {
+    if (followBottom) scrollToBottom();
+  });
+};
+
+// 切到另一頁再回來(KeepAlive),瀏覽器會把捲動位置歸零:正在跟隨就回到底部,否則回到原本看的地方
+onActivated(() => {
+  const el = scrollBox.value;
+  if (!el) return;
+  if (followBottom) scrollToBottom();
+  else el.scrollTop = lastTop;
+});
 
 const chatting = ref(false);
 const input = ref("");
@@ -185,6 +248,8 @@ const startNewChat = async () => {
     if (!ok) return;
   }
   history.value = [];
+  followBottom = true;
+  lastTop = 0;
   clearInterval(timer.value);
   chatting.value = false;
   canStopIdx.value = null;
@@ -197,6 +262,8 @@ const ask = (question: string) => {
   if (!q || chatting.value) return;
   history.value.push(q);
   chatting.value = true;
+  followBottom = true; // 剛送出的問題一定要看得到
+  nextTick(scrollToBottom);
   startAutoScroll();
 };
 
@@ -217,12 +284,12 @@ const requeryLive = (question: string) => {
 };
 
 const finishChat = () => {
-  clearInterval(timer.value);
+  stopAutoScroll();
   chatting.value = false;
 };
 
 const finishErrorChat = () => {
-  clearInterval(timer.value);
+  stopAutoScroll();
   chatting.value = false;
 };
 
@@ -239,6 +306,14 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/*
+ * 查詢過程的字級。一題要等一兩分鐘,這段時間主要看的就是這些字,14px 太小。
+ * 15px 不在 tokens.js 的固定字級裡,所以只在這一頁定義,不改全站設定。
+ */
+.assistant-page {
+  --progress-text: 15px;
+  --progress-note: var(--text-sm);
+}
 .thread {
   display: flex;
   flex-direction: column;

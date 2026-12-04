@@ -308,7 +308,7 @@ defineExpose({ stop: close });
   border-radius: var(--radius-full);
   background-color: var(--color-gray-0);
   color: var(--color-gray-600);
-  font-size: var(--text-sm);
+  font-size: var(--progress-text, var(--text-sm));
   text-align: left;
 }
 .thinking-row.is-clickable:hover {
