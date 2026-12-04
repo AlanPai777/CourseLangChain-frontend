@@ -101,10 +101,10 @@
           </div>
         </form>
         <p class="composer-hint">
-          <template v-if="chatting">正在回答上一題,完成後就能送出下一題(可以先打字)。</template>
+          <template v-if="chatting">正在回答上一題，完成後就能送出下一題（可以先打字）。</template>
           <template v-else>
-            <span class="hint-wide">按 Enter 送出。一題可能要一兩分鐘。回答可能出錯,重要事項請以學校公告為準。</span>
-            <span class="hint-narrow">一題約需一兩分鐘,回答可能出錯,請以學校公告為準。</span>
+            <span class="hint-wide">按 Enter 送出。一題可能要一兩分鐘。回答可能出錯，重要事項請以學校公告為準。</span>
+            <span class="hint-narrow">一題約需一兩分鐘，回答可能出錯，請以學校公告為準。</span>
           </template>
         </p>
 
