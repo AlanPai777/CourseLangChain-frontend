@@ -65,7 +65,7 @@
           <span>{{ slowNotice }}</span>
         </p>
 
-        <div class="answer-card" :class="{ 'is-error': outputError }">
+        <div ref="answerCard" class="answer-card" :class="{ 'is-error': outputError }">
           <div v-if="aborted" class="flex flex-wrap items-center gap-3">
             <p class="text-gray-600">已停止生成。</p>
             <button type="button" class="btn btn-sm btn-ghost turn-action" @click="emits('retry', props.input)">
@@ -156,7 +156,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { Icon } from "@iconify/vue";
 import VueMarkdown from "vue-markdown-render";
 import type MarkdownIt from "markdown-it";
@@ -165,6 +165,8 @@ import { ASSISTANT_ASK_URL } from "../config/assistant";
 import ProgressList from "./ProgressList.vue";
 import SourcesModal from "./SourcesModal.vue";
 import SiteLogo from "./SiteLogo.vue";
+import { cjkBold } from "../utils/cjkBold";
+import { collapseDatedLists } from "../utils/collapseDatedLists";
 import { dateText } from "../utils/progressStyle";
 
 const props = defineProps<{
@@ -192,7 +194,7 @@ const progressId = `progress-${Math.random().toString(36).slice(2, 10)}`;
 // 回答裡的 Markdown 圖片一律不渲染(與 Chat.vue 同一條規則)。圖片會被瀏覽器自動載入,網址可以夾帶資料;
 // 這個助手讀的是爬下來的校內網頁,任何能編輯網頁的人都寫得進去,比課綱更容易藏著給 AI 的指令。
 // 回答用不到圖片;網站標誌(SiteLogo)是元件自己畫的 <img>,不經過 Markdown,不受影響。
-const markdownPlugins = [(md: MarkdownIt) => md.disable("image")];
+const markdownPlugins = [(md: MarkdownIt) => md.disable("image"), cjkBold];
 
 const {
   output,
@@ -261,11 +263,31 @@ watch(output, (val) => {
 
 // 停止鈕在父層 AssistantApp.vue:這裡只負責 (1) canStop 變動時通知父層要不要顯示停止鈕,
 // (2) 把 close 暴露出去讓父層按下時能呼叫。
+// 答案寫完(或被停止)之後才收合清單:生成中畫面還會整段重畫
+const answerCard = ref<HTMLDivElement | null>(null);
+watch(finished, async (done) => {
+  if (!done) return;
+  await nextTick();
+  if (answerCard.value) collapseDatedLists(answerCard.value);
+});
+
 watch(canStop, (val) => emits("canstop", val));
 defineExpose({ stop: close });
 </script>
 
 <style scoped>
+/* 模型用反引號框系統名稱,不是程式碼:跟內文一樣顯示 */
+.answer-card :deep(.answer-markdown code) {
+  padding: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+}
+/* 公告清單收合的按鈕是畫面完成後才加進去的,所以用 :deep */
+.answer-card :deep(.more-items) {
+  color: var(--color-primary-text);
+  font-size: var(--progress-text, var(--text-sm));
+}
 /* 答案下方要讓人點的按鈕,跟查詢過程的文字一樣大,不要比它小 */
 .turn-action {
   font-size: var(--progress-text, var(--text-sm));
