@@ -51,7 +51,7 @@
         輸入區:還沒開始對話時置中(聚焦在「問」這件事),開始後固定在底部。
         兩種狀態用同一個輸入框,外觀與操作一致。
       -->
-      <!-- 還沒開始對話:淺藍標題帶,輸入框往上疊在它的下緣(跟首頁同一套樣子) -->
+      <!-- 還沒開始對話:標題、輸入框、範例問題整組垂直置中 -->
       <section v-if="history.length === 0" class="assistant-hero" aria-labelledby="assistant-title">
         <p class="empty-eyebrow">政大 AI 助手</p>
         <h1 id="assistant-title" class="empty-title">問我政大生活的任何問題</h1>
@@ -204,7 +204,7 @@ onActivated(() => {
 
 const chatting = ref(false);
 const input = ref("");
-const examples = ["目前政治大學的校長是誰?", "學生證遺失要去哪裡補辦?", "怎麼申請休學?"];
+const examples = ["目前政治大學的校長是誰?", "學生證遺失要去哪裡補辦?", "怎麼申請休學?", "最近有什麼公告?"];
 const history = ref<string[]>([]);
 const timer = ref(0);
 
@@ -331,26 +331,20 @@ onMounted(() => {
   margin: 0 auto;
   padding: var(--space-2) var(--space-4) var(--space-4);
 }
-/* ---- 還沒開始對話:淺藍標題帶 + 疊上來的輸入框 ---- */
+/* ---- 還沒開始對話:整組垂直置中,淺藍漸層鋪滿 ---- */
 main.is-empty {
-  background-color: var(--color-gray-50);
+  /* safe:視窗太矮時改從上面排起,標題才不會被切掉而捲不到 */
+  justify-content: safe center;
+  background: linear-gradient(to bottom, var(--color-primary-surface), var(--color-gray-50));
 }
 .assistant-hero {
   flex: none;
-  padding: var(--space-8) var(--space-4) calc(var(--space-16) + var(--space-4));
-  background:
-    radial-gradient(
-      60% 90% at 90% 0%,
-      color-mix(in srgb, var(--color-primary-500) 16%, transparent),
-      transparent 70%
-    ),
-    linear-gradient(to bottom, var(--color-primary-surface-strong), var(--color-gray-50));
+  padding: var(--space-4) var(--space-4) var(--space-6);
   color: var(--color-primary-text);
   text-align: center;
 }
 .is-empty .composer-area {
   max-width: 40rem;
-  margin-top: calc(-1 * var(--space-16));
   padding-bottom: var(--space-8);
 }
 .empty-eyebrow {

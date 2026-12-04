@@ -113,7 +113,7 @@
             <span class="logo-stack" aria-hidden="true">
               <SiteLogo
                 v-for="g in sources!.groups.slice(0, 3)"
-                :key="g.host"
+                :key="`${g.host} ${g.name}`"
                 :host="g.host === 'fixed' ? '' : g.host"
                 :name="g.name"
                 :shape="logoShape"
