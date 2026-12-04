@@ -9,6 +9,7 @@ export function chipClass(state: string): string {
     case "snapshot_fallback":
     case "live_incomplete":
     case "discontinued":
+    case "failed":
       return "chip-warn";
     case "pending":
     case "waiting":
