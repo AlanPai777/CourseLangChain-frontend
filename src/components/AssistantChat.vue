@@ -166,6 +166,7 @@ import ProgressList from "./ProgressList.vue";
 import SourcesModal from "./SourcesModal.vue";
 import SiteLogo from "./SiteLogo.vue";
 import { cjkBold } from "../utils/cjkBold";
+import { datedItemMeta } from "../utils/datedItemMeta";
 import { collapseDatedLists } from "../utils/collapseDatedLists";
 import { dateText } from "../utils/progressStyle";
 
@@ -194,7 +195,7 @@ const progressId = `progress-${Math.random().toString(36).slice(2, 10)}`;
 // 回答裡的 Markdown 圖片一律不渲染(與 Chat.vue 同一條規則)。圖片會被瀏覽器自動載入,網址可以夾帶資料;
 // 這個助手讀的是爬下來的校內網頁,任何能編輯網頁的人都寫得進去,比課綱更容易藏著給 AI 的指令。
 // 回答用不到圖片;網站標誌(SiteLogo)是元件自己畫的 <img>,不經過 Markdown,不受影響。
-const markdownPlugins = [(md: MarkdownIt) => md.disable("image"), cjkBold];
+const markdownPlugins = [(md: MarkdownIt) => md.disable("image"), cjkBold, datedItemMeta];
 
 const {
   output,
@@ -372,6 +373,25 @@ defineExpose({ stop: close });
 @media (max-width: 767px), (pointer: coarse) {
   .thinking-row.is-clickable {
     min-height: var(--control-h-touch);
+  }
+}
+/* 窄螢幕:狀態列固定一行,長文字用「…」收尾,秒數完整留在右邊(完整內容在展開的清單裡) */
+@media (max-width: 639px) {
+  .thinking-row > * {
+    flex: none;
+    white-space: nowrap;
+  }
+  .thinking-row > .thinking-phase {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* 公告清單:日期和單位一行,標題另起一行 */
+  .answer-card :deep(.item-meta) {
+    display: block;
+    color: var(--color-gray-600);
+    font-size: var(--text-sm);
   }
 }
 .status-failed {

@@ -175,8 +175,32 @@ a.pl-row:hover {
   .pl-time {
     display: none;
   }
+  /* 名稱完整顯示,狀態標籤排到下一行 */
   .pl-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "logo name open"
+      ". state .";
+    row-gap: var(--space-1);
     padding-left: var(--space-4);
+  }
+  .pl-row > .site-logo {
+    grid-area: logo;
+  }
+  .pl-main {
+    grid-area: name;
+  }
+  .pl-row-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .pl-row > .state-chip {
+    grid-area: state;
+    justify-self: start;
+  }
+  .pl-open {
+    grid-area: open;
   }
   .pl-small {
     padding-left: var(--space-4);
