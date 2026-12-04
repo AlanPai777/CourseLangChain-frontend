@@ -292,12 +292,10 @@ defineExpose({ stop: close });
 .turn-action {
   font-size: var(--progress-text, var(--text-sm));
 }
-/* 對齊答案卡片的左緣(頭像寬度加間距) */
 .follow-ups {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding-left: calc(var(--space-8) + var(--space-3));
 }
 .follow-up {
   border-radius: var(--radius-full);
@@ -323,10 +321,12 @@ defineExpose({ stop: close });
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* 頭像只和狀態列同一行,下面的內容用整個寬度,左右緣和輸入框對齊 */
 .turn-assistant {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
 }
 .turn-avatar {
   display: inline-flex;
@@ -339,12 +339,16 @@ defineExpose({ stop: close });
   background-color: var(--color-primary-surface);
   color: var(--color-primary-text);
 }
+/* 本身不佔一格,子元素直接排進上面的格線 */
 .turn-body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: var(--space-2);
+  display: contents;
+}
+.turn-body > * {
+  grid-column: 1 / -1;
   min-width: 0; /* 讓 markdown 換行,而不是撐開整列出現橫向捲軸 */
+}
+.turn-body > .thinking-row {
+  grid-column: 2;
 }
 
 .thinking-row {

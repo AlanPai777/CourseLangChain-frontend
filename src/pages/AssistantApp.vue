@@ -19,7 +19,7 @@
         把頁面撐得比視窗高。
       -->
       <div v-if="history.length" ref="scrollBox"
-        class="relative grow overflow-auto"
+        class="thread-scroll relative grow overflow-auto"
         @scroll="onThreadScroll"
         @wheel.passive="noteUserInput"
         @touchmove.passive="noteUserInput"
@@ -51,7 +51,7 @@
         輸入區:還沒開始對話時置中(聚焦在「問」這件事),開始後固定在底部。
         兩種狀態用同一個輸入框,外觀與操作一致。
       -->
-      <!-- 還沒開始對話:標題、輸入框、範例問題整組垂直置中 -->
+      <!-- 還沒開始對話:淺藍色帶,輸入框往上疊在它的下緣,整組垂直置中 -->
       <section v-if="history.length === 0" class="assistant-hero" aria-labelledby="assistant-title">
         <p class="empty-eyebrow">政大 AI 助手</p>
         <h1 id="assistant-title" class="empty-title">問我政大生活的任何問題</h1>
@@ -69,7 +69,8 @@
             v-model="input"
             type="text"
             class="composer-input"
-            placeholder="例如:目前政治大學的校長是誰?"
+            :placeholder="history.length === 0 ? `例如:${sampleQuestion}` : '接著輸入你的問題…'"
+            @keydown.tab="fillSample"
             enterkeyhint="send"
             autocomplete="off"
           />
@@ -204,7 +205,17 @@ onActivated(() => {
 
 const chatting = ref(false);
 const input = ref("");
-const examples = ["目前政治大學的校長是誰?", "學生證遺失要去哪裡補辦?", "怎麼申請休學?", "最近有什麼公告?"];
+
+// 只在首頁、框裡沒有字的時候攔下 Tab。其他情況照常移到下一個按鈕,中文選字中也不攔
+const fillSample = (event: KeyboardEvent) => {
+  if (history.value.length || input.value || event.isComposing) return;
+  if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+  event.preventDefault();
+  input.value = sampleQuestion;
+};
+// 輸入框空白首頁的提示句,按 Tab 會原樣填進去,所以和範例按鈕共用同一個字串
+const sampleQuestion = "目前政治大學的校長是誰?";
+const examples = ["最近有什麼公告?", sampleQuestion, "怎麼申請休學?"];
 const history = ref<string[]>([]);
 const timer = ref(0);
 
@@ -316,6 +327,10 @@ onMounted(() => {
   --progress-text: 15px;
   --progress-note: var(--text-sm);
 }
+/* 捲軸兩側都留位置,訊息欄的中線才會和下面的輸入框一致 */
+.thread-scroll {
+  scrollbar-gutter: stable both-edges;
+}
 .thread {
   display: flex;
   flex-direction: column;
@@ -331,20 +346,38 @@ onMounted(() => {
   margin: 0 auto;
   padding: var(--space-2) var(--space-4) var(--space-4);
 }
-/* ---- 還沒開始對話:整組垂直置中,淺藍漸層鋪滿 ---- */
+/* ---- 還沒開始對話:淺藍標題帶 + 疊上來的輸入框,整組垂直置中 ---- */
 main.is-empty {
   /* safe:視窗太矮時改從上面排起,標題才不會被切掉而捲不到 */
-  justify-content: safe center;
-  background: linear-gradient(to bottom, var(--color-primary-surface), var(--color-gray-50));
+  background-color: var(--color-gray-50);
+}
+/*
+ * 色帶從頂端延伸到輸入框上緣。剩下的高度由色帶和下方的空白平分,整組就在中間。
+ * 兩者都只長不縮,視窗太矮時不會有東西被擠掉,照樣捲得到。
+ */
+main.is-empty::after {
+  content: "";
+  flex: 1 0 0;
 }
 .assistant-hero {
-  flex: none;
-  padding: var(--space-4) var(--space-4) var(--space-6);
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: var(--space-8) var(--space-4) calc(var(--space-16) + var(--space-4));
+  background:
+    radial-gradient(
+      60% 90% at 90% 0%,
+      color-mix(in srgb, var(--color-primary-500) 16%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(to bottom, var(--color-primary-surface-strong), var(--color-gray-50));
   color: var(--color-primary-text);
   text-align: center;
 }
 .is-empty .composer-area {
   max-width: 40rem;
+  margin-top: calc(-1 * var(--space-16));
   padding-bottom: var(--space-8);
 }
 .empty-eyebrow {
