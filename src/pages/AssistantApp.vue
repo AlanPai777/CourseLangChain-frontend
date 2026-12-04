@@ -1,5 +1,5 @@
 <template>
-  <div class="h-full flex flex-col">
+  <div class="assistant-page h-full flex flex-col">
     <NavBar
       title="政大 AI 助手"
       icon="mingcute:chat-3-line"
@@ -14,7 +14,18 @@
       :class="history.length === 0 ? 'is-empty overflow-auto' : 'overflow-hidden'"
     >
       <!-- 對話中:訊息清單 -->
-      <div v-if="history.length" ref="scrollBox" class="grow overflow-auto">
+      <!--
+        relative 不能拿掉:裡面的 sr-only 文字是絕對定位,捲動區沒有定位基準時,它們會算到整個頁面上,
+        把頁面撐得比視窗高。
+      -->
+      <div v-if="history.length" ref="scrollBox"
+        class="thread-scroll relative grow overflow-auto"
+        @scroll="onThreadScroll"
+        @wheel.passive="noteUserInput"
+        @touchmove.passive="noteUserInput"
+        @keydown="noteUserInput"
+        @pointerdown="holdPointer"
+      >
         <div class="thread">
           <AssistantChat
             v-for="(i, idx) in history"
@@ -30,8 +41,9 @@
             @canstop="(v) => onCanStop(idx, v)"
             @requery="requeryLive"
             @retry="ask"
+            :busy="chatting"
+            @ask="ask"
           />
-          <div ref="scrollTarget" />
         </div>
       </div>
 
@@ -39,7 +51,7 @@
         輸入區:還沒開始對話時置中(聚焦在「問」這件事),開始後固定在底部。
         兩種狀態用同一個輸入框,外觀與操作一致。
       -->
-      <!-- 還沒開始對話:淺藍標題帶,輸入框往上疊在它的下緣(跟首頁同一套樣子) -->
+      <!-- 還沒開始對話:淺藍色帶,輸入框往上疊在它的下緣,整組垂直置中 -->
       <section v-if="history.length === 0" class="assistant-hero" aria-labelledby="assistant-title">
         <p class="empty-eyebrow">政大 AI 助手</p>
         <h1 id="assistant-title" class="empty-title">問我政大生活的任何問題</h1>
@@ -57,7 +69,8 @@
             v-model="input"
             type="text"
             class="composer-input"
-            placeholder="例如:目前政治大學的校長是誰?"
+            :placeholder="history.length === 0 ? `例如:${sampleQuestion}` : '接著輸入你的問題…'"
+            @keydown.tab="fillSample"
             enterkeyhint="send"
             autocomplete="off"
           />
@@ -88,8 +101,11 @@
           </div>
         </form>
         <p class="composer-hint">
-          <template v-if="chatting">正在回答上一題,完成後就能送出下一題(可以先打字)。</template>
-          <template v-else>按 Enter 送出。一題可能要一兩分鐘;回答可能出錯,重要事項請以學校公告為準。</template>
+          <template v-if="chatting">正在回答上一題，完成後就能送出下一題（可以先打字）。</template>
+          <template v-else>
+            <span class="hint-wide">按 Enter 送出。一題可能要一兩分鐘。回答可能出錯，重要事項請以學校公告為準。</span>
+            <span class="hint-narrow">一題約需一兩分鐘，回答可能出錯，請以學校公告為準。</span>
+          </template>
         </p>
 
         <!-- 範例問題:不知道從何問起時,點一下就送出(辨識優於回憶) -->
@@ -111,7 +127,7 @@
 
 <script setup lang="ts">
 import axios from "axios";
-import { onMounted, ref } from "vue";
+import { nextTick, onActivated, onMounted, ref } from "vue";
 import { Icon } from "@iconify/vue";
 import NavBar from "../components/NavBar.vue";
 import AssistantChat from "../components/AssistantChat.vue";
@@ -121,25 +137,88 @@ import { useAssistantPrefs } from "../composables/useAssistantPrefs";
 import { useConfirm } from "../composables/useConfirm";
 import { ASSISTANT_CONFIG_URL } from "../config/assistant";
 
-const scrollTarget = ref<HTMLDivElement | null>(null);
 const scrollBox = ref<HTMLDivElement | null>(null);
 
-const isNearBottom = () => {
+// 要不要跟著回答往下捲,看的是使用者有沒有往上滑,不是「離底部多遠」:新內容一次長很多時,
+// 用距離判斷會以為使用者走開了而不再跟。畫面自己也會往上移(答案開始出字時進度清單收合,內容變短),
+// 所以只有使用者正在操作捲動時的上移才算數。
+let followBottom = true;
+let lastTop = 0;
+let lastInput = -Infinity;
+let pointerHeld = false; // 拖著捲軸的期間
+// 滾輪放開後瀏覽器的平滑捲動還會持續一小段,這段時間內的捲動仍算使用者的
+const INPUT_WINDOW_MS = 600;
+
+const noteUserInput = () => {
+  lastInput = performance.now();
+};
+
+const holdPointer = () => {
+  pointerHeld = true;
+  noteUserInput();
+  const release = () => {
+    pointerHeld = false;
+    noteUserInput();
+    window.removeEventListener("pointerup", release);
+    window.removeEventListener("pointercancel", release);
+  };
+  window.addEventListener("pointerup", release);
+  window.addEventListener("pointercancel", release);
+};
+
+const onThreadScroll = () => {
   const el = scrollBox.value;
-  if (!el) return true;
-  return el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  if (!el) return;
+  const fromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+  const byUser = pointerHeld || performance.now() - lastInput < INPUT_WINDOW_MS;
+  // 使用者往上滑就停止跟隨,滑回底部附近就恢復
+  if (byUser && el.scrollTop < lastTop && fromBottom > 1) followBottom = false;
+  else if (fromBottom < 24) followBottom = true;
+  lastTop = el.scrollTop;
+};
+
+// 只捲訊息區本身。scrollIntoView 會連外層一起捲,外層是 overflow: hidden,使用者捲不回來。
+const scrollToBottom = () => {
+  const el = scrollBox.value;
+  if (el) el.scrollTop = el.scrollHeight;
 };
 
 const startAutoScroll = () => {
   clearInterval(timer.value);
   timer.value = setInterval(() => {
-    if (isNearBottom()) scrollTarget.value?.scrollIntoView({ behavior: "smooth" });
+    if (followBottom) scrollToBottom();
   }, 300);
 };
 
+/** 這一輪結束:停掉定時捲動,最後再捲一次,讓答案下方才出現的按鈕看得到。 */
+const stopAutoScroll = () => {
+  clearInterval(timer.value);
+  nextTick(() => {
+    if (followBottom) scrollToBottom();
+  });
+};
+
+// 切到另一頁再回來(KeepAlive),瀏覽器會把捲動位置歸零:正在跟隨就回到底部,否則回到原本看的地方
+onActivated(() => {
+  const el = scrollBox.value;
+  if (!el) return;
+  if (followBottom) scrollToBottom();
+  else el.scrollTop = lastTop;
+});
+
 const chatting = ref(false);
 const input = ref("");
-const examples = ["目前政治大學的校長是誰?", "學生證遺失要去哪裡補辦?", "怎麼申請休學?"];
+
+// 只在首頁、框裡沒有字的時候攔下 Tab。其他情況照常移到下一個按鈕,中文選字中也不攔
+const fillSample = (event: KeyboardEvent) => {
+  if (history.value.length || input.value || event.isComposing) return;
+  if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+  event.preventDefault();
+  input.value = sampleQuestion;
+};
+// 輸入框空白首頁的提示句,按 Tab 會原樣填進去,所以和範例按鈕共用同一個字串
+const sampleQuestion = "目前政治大學的校長是誰?";
+const examples = ["最近有什麼公告?", sampleQuestion, "怎麼申請休學?"];
 const history = ref<string[]>([]);
 const timer = ref(0);
 
@@ -185,6 +264,8 @@ const startNewChat = async () => {
     if (!ok) return;
   }
   history.value = [];
+  followBottom = true;
+  lastTop = 0;
   clearInterval(timer.value);
   chatting.value = false;
   canStopIdx.value = null;
@@ -197,6 +278,8 @@ const ask = (question: string) => {
   if (!q || chatting.value) return;
   history.value.push(q);
   chatting.value = true;
+  followBottom = true; // 剛送出的問題一定要看得到
+  nextTick(scrollToBottom);
   startAutoScroll();
 };
 
@@ -217,12 +300,12 @@ const requeryLive = (question: string) => {
 };
 
 const finishChat = () => {
-  clearInterval(timer.value);
+  stopAutoScroll();
   chatting.value = false;
 };
 
 const finishErrorChat = () => {
-  clearInterval(timer.value);
+  stopAutoScroll();
   chatting.value = false;
 };
 
@@ -239,6 +322,18 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/*
+ * 查詢過程的字級。一題要等一兩分鐘,這段時間主要看的就是這些字,14px 太小。
+ * 15px 不在 tokens.js 的固定字級裡,所以只在這一頁定義,不改全站設定。
+ */
+.assistant-page {
+  --progress-text: 15px;
+  --progress-note: var(--text-sm);
+}
+/* 捲軸兩側都留位置,訊息欄的中線才會和下面的輸入框一致 */
+.thread-scroll {
+  scrollbar-gutter: stable both-edges;
+}
 .thread {
   display: flex;
   flex-direction: column;
@@ -254,12 +349,24 @@ onMounted(() => {
   margin: 0 auto;
   padding: var(--space-2) var(--space-4) var(--space-4);
 }
-/* ---- 還沒開始對話:淺藍標題帶 + 疊上來的輸入框 ---- */
+/* ---- 還沒開始對話:淺藍標題帶 + 疊上來的輸入框,整組垂直置中 ---- */
 main.is-empty {
+  /* safe:視窗太矮時改從上面排起,標題才不會被切掉而捲不到 */
   background-color: var(--color-gray-50);
 }
+/*
+ * 色帶從頂端延伸到輸入框上緣。剩下的高度由色帶和下方的空白平分,整組就在中間。
+ * 兩者都只長不縮,視窗太矮時不會有東西被擠掉,照樣捲得到。
+ */
+main.is-empty::after {
+  content: "";
+  flex: 1 0 0;
+}
 .assistant-hero {
-  flex: none;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: flex-end;
   padding: var(--space-8) var(--space-4) calc(var(--space-16) + var(--space-4));
   background:
     radial-gradient(
@@ -300,6 +407,7 @@ main.is-empty {
   margin-top: var(--space-8);
 }
 .example-chip {
+  font-size: var(--progress-text);
   border-radius: var(--radius-full);
   color: var(--color-primary-text);
 }
@@ -347,5 +455,17 @@ main.is-empty {
 }
 .is-empty .composer-hint {
   text-align: center;
+}
+/* 手機沒有實體 Enter 鍵,說明縮成一行 */
+.hint-narrow {
+  display: none;
+}
+@media (max-width: 639px) {
+  .hint-wide {
+    display: none;
+  }
+  .hint-narrow {
+    display: inline;
+  }
 }
 </style>

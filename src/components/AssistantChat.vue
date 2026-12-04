@@ -65,10 +65,10 @@
           <span>{{ slowNotice }}</span>
         </p>
 
-        <div class="answer-card" :class="{ 'is-error': outputError }">
+        <div ref="answerCard" class="answer-card" :class="{ 'is-error': outputError }">
           <div v-if="aborted" class="flex flex-wrap items-center gap-3">
             <p class="text-gray-600">已停止生成。</p>
-            <button type="button" class="btn btn-sm btn-ghost" @click="emits('retry', props.input)">
+            <button type="button" class="btn btn-sm btn-ghost turn-action" @click="emits('retry', props.input)">
               <Icon icon="mingcute:refresh-2-line" class="h-4 w-4" aria-hidden="true" />
               重新回答
             </button>
@@ -94,7 +94,7 @@
             <div class="grow min-w-0 flex flex-col gap-2">
               <p>{{ errorMessage }}可以再試一次,或換個問法。</p>
               <div>
-                <button type="button" class="btn btn-sm" @click="emits('retry', props.input)">
+                <button type="button" class="btn btn-sm turn-action" @click="emits('retry', props.input)">
                   <Icon icon="mingcute:refresh-2-line" class="h-4 w-4" aria-hidden="true" />
                   重試這一題
                 </button>
@@ -109,11 +109,11 @@
 
         <!-- 答案下方:來源按鈕(點開是依網站分組的視窗)與「改用查現場重新查詢」 -->
         <div v-if="finished && !outputError && sourceCount > 0">
-          <button type="button" class="btn btn-sm sources-btn" @click="sourcesOpen = true">
+          <button type="button" class="btn btn-sm sources-btn turn-action" @click="sourcesOpen = true">
             <span class="logo-stack" aria-hidden="true">
               <SiteLogo
                 v-for="g in sources!.groups.slice(0, 3)"
-                :key="g.host"
+                :key="`${g.host} ${g.name}`"
                 :host="g.host === 'fixed' ? '' : g.host"
                 :name="g.name"
                 :shape="logoShape"
@@ -127,13 +127,23 @@
           <span class="grow basis-48">
             這題沒有查官網,答案來自資料庫({{ dateText(meta!.snapshotDate) }}更新),之後官網可能已有變動。
           </span>
-          <button type="button" class="btn btn-sm" @click="emits('requery', props.input)">
+          <button type="button" class="btn btn-sm turn-action" @click="emits('requery', props.input)">
             <Icon icon="mingcute:refresh-2-line" class="h-4 w-4" aria-hidden="true" />
             改用「查現場」重新查詢
           </button>
         </div>
       </div>
     </div>
+
+    <!-- 建議的下一個問題:每一個都是完整的問題,點了直接送出 -->
+    <section v-if="finished && !outputError && suggestions.length" class="follow-ups" aria-label="想知道更多">
+      <h3 class="text-sm text-gray-600">想知道更多,可以查看</h3>
+      <ul class="flex flex-wrap gap-2">
+        <li v-for="q in suggestions" :key="q">
+          <button type="button" class="btn btn-sm follow-up turn-action" :disabled="busy" @click="emits('ask', q)">{{ q }}</button>
+        </li>
+      </ul>
+    </section>
 
     <SourcesModal
       v-if="sources"
@@ -146,7 +156,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { Icon } from "@iconify/vue";
 import VueMarkdown from "vue-markdown-render";
 import type MarkdownIt from "markdown-it";
@@ -155,6 +165,9 @@ import { ASSISTANT_ASK_URL } from "../config/assistant";
 import ProgressList from "./ProgressList.vue";
 import SourcesModal from "./SourcesModal.vue";
 import SiteLogo from "./SiteLogo.vue";
+import { cjkBold } from "../utils/cjkBold";
+import { datedItemMeta } from "../utils/datedItemMeta";
+import { collapseDatedLists } from "../utils/collapseDatedLists";
 import { dateText } from "../utils/progressStyle";
 
 const props = defineProps<{
@@ -165,12 +178,15 @@ const props = defineProps<{
   /** 後端總開關有沒有開(GET /config);關著就不提供「改用查現場重新查詢」 */
   liveAvailable?: boolean;
   logoShape?: "circle" | "square";
+  /** 有另一題正在回答中:建議問題先不能按 */
+  busy?: boolean;
 }>();
 const emits = defineEmits<{
   (e: "finish", message: ChatMessage): void;
   (e: "error"): void;
   (e: "canstop", value: boolean): void;
   (e: "requery", question: string): void;
+  (e: "ask", question: string): void;
   (e: "retry", question: string): void;
 }>();
 
@@ -179,7 +195,7 @@ const progressId = `progress-${Math.random().toString(36).slice(2, 10)}`;
 // 回答裡的 Markdown 圖片一律不渲染(與 Chat.vue 同一條規則)。圖片會被瀏覽器自動載入,網址可以夾帶資料;
 // 這個助手讀的是爬下來的校內網頁,任何能編輯網頁的人都寫得進去,比課綱更容易藏著給 AI 的指令。
 // 回答用不到圖片;網站標誌(SiteLogo)是元件自己畫的 <img>,不經過 Markdown,不受影響。
-const markdownPlugins = [(md: MarkdownIt) => md.disable("image")];
+const markdownPlugins = [(md: MarkdownIt) => md.disable("image"), cjkBold, datedItemMeta];
 
 const {
   output,
@@ -195,6 +211,7 @@ const {
   timeline,
   meta,
   sources,
+  suggestions,
   slowNotice,
   close,
 } = useChat({
@@ -247,11 +264,44 @@ watch(output, (val) => {
 
 // 停止鈕在父層 AssistantApp.vue:這裡只負責 (1) canStop 變動時通知父層要不要顯示停止鈕,
 // (2) 把 close 暴露出去讓父層按下時能呼叫。
+// 答案寫完(或被停止)之後才收合清單:生成中畫面還會整段重畫
+const answerCard = ref<HTMLDivElement | null>(null);
+watch(finished, async (done) => {
+  if (!done) return;
+  await nextTick();
+  if (answerCard.value) collapseDatedLists(answerCard.value);
+});
+
 watch(canStop, (val) => emits("canstop", val));
 defineExpose({ stop: close });
 </script>
 
 <style scoped>
+/* 模型用反引號框系統名稱,不是程式碼:跟內文一樣顯示 */
+.answer-card :deep(.answer-markdown code) {
+  padding: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+}
+/* 公告清單收合的按鈕是畫面完成後才加進去的,所以用 :deep */
+.answer-card :deep(.more-items) {
+  color: var(--color-primary-text);
+  font-size: var(--progress-text, var(--text-sm));
+}
+/* 答案下方要讓人點的按鈕,跟查詢過程的文字一樣大,不要比它小 */
+.turn-action {
+  font-size: var(--progress-text, var(--text-sm));
+}
+.follow-ups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.follow-up {
+  border-radius: var(--radius-full);
+  color: var(--color-primary-text);
+}
 /* 外觀與 Chat.vue(選課助理)同一套:同樣的功能用同樣的元件 */
 .turn {
   display: flex;
@@ -272,10 +322,12 @@ defineExpose({ stop: close });
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* 頭像只和狀態列同一行,下面的內容用整個寬度,左右緣和輸入框對齊 */
 .turn-assistant {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
 }
 .turn-avatar {
   display: inline-flex;
@@ -288,12 +340,16 @@ defineExpose({ stop: close });
   background-color: var(--color-primary-surface);
   color: var(--color-primary-text);
 }
+/* 本身不佔一格,子元素直接排進上面的格線 */
 .turn-body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: var(--space-2);
+  display: contents;
+}
+.turn-body > * {
+  grid-column: 1 / -1;
   min-width: 0; /* 讓 markdown 換行,而不是撐開整列出現橫向捲軸 */
+}
+.turn-body > .thinking-row {
+  grid-column: 2;
 }
 
 .thinking-row {
@@ -308,7 +364,7 @@ defineExpose({ stop: close });
   border-radius: var(--radius-full);
   background-color: var(--color-gray-0);
   color: var(--color-gray-600);
-  font-size: var(--text-sm);
+  font-size: var(--progress-text, var(--text-sm));
   text-align: left;
 }
 .thinking-row.is-clickable:hover {
@@ -317,6 +373,25 @@ defineExpose({ stop: close });
 @media (max-width: 767px), (pointer: coarse) {
   .thinking-row.is-clickable {
     min-height: var(--control-h-touch);
+  }
+}
+/* 窄螢幕:狀態列固定一行,長文字用「…」收尾,秒數完整留在右邊(完整內容在展開的清單裡) */
+@media (max-width: 639px) {
+  .thinking-row > * {
+    flex: none;
+    white-space: nowrap;
+  }
+  .thinking-row > .thinking-phase {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* 公告清單:日期和單位一行,標題另起一行 */
+  .answer-card :deep(.item-meta) {
+    display: block;
+    color: var(--color-gray-600);
+    font-size: var(--text-sm);
   }
 }
 .status-failed {

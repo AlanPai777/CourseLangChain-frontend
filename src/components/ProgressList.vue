@@ -65,7 +65,11 @@ const toggle = (id: string) => {
   border-left: var(--space-1) solid var(--color-primary-100);
   border-radius: var(--radius-md);
   background-color: var(--color-gray-0);
-  font-size: var(--text-sm);
+  font-size: var(--progress-text, var(--text-sm));
+}
+/* 狀態標籤跟清單裡的次要文字同一個大小;只改清單裡的,來源視窗的標籤不動 */
+.progress-list :deep(.state-chip) {
+  font-size: var(--progress-note, var(--text-xs));
 }
 .pl-note {
   padding: var(--space-2) var(--space-4);
@@ -148,7 +152,7 @@ a.pl-row:hover {
 .pl-time {
   flex: none;
   color: var(--color-gray-600);
-  font-size: var(--text-xs);
+  font-size: var(--progress-note, var(--text-xs));
 }
 .pl-time {
   min-width: 6rem;
@@ -164,15 +168,39 @@ a.pl-row:hover {
 .pl-small {
   padding: 0 var(--space-4) var(--space-2) var(--space-16);
   color: var(--color-gray-600);
-  font-size: var(--text-xs);
+  font-size: var(--progress-note, var(--text-xs));
 }
 @media (max-width: 639px) {
   .pl-host,
   .pl-time {
     display: none;
   }
+  /* 名稱完整顯示,狀態標籤排到下一行 */
   .pl-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "logo name open"
+      ". state .";
+    row-gap: var(--space-1);
     padding-left: var(--space-4);
+  }
+  .pl-row > .site-logo {
+    grid-area: logo;
+  }
+  .pl-main {
+    grid-area: name;
+  }
+  .pl-row-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .pl-row > .state-chip {
+    grid-area: state;
+    justify-self: start;
+  }
+  .pl-open {
+    grid-area: open;
   }
   .pl-small {
     padding-left: var(--space-4);

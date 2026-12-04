@@ -56,6 +56,8 @@ export function useChat(options: UseChatOptions) {
   const meta = ref<ChatMeta | null>(null);
   const sources = ref<SourcesPayload | null>(null);
   const slowNotice = ref("");
+  // 答完之後後端建議的下一個問題(只有政大 AI 助手問近期公告時會送)
+  const suggestions = ref<string[]>([]);
   let seq = 0;
   const nextId = () => `n${++seq}`;
 
@@ -198,6 +200,8 @@ export function useChat(options: UseChatOptions) {
             cached: !!it.cached, ageMin: it.age_min ?? null, tlsUnverified: !!it.tls_unverified,
           })),
         })) };
+      } else if (payload.type === "suggestions") {
+        suggestions.value = (payload.items ?? []).filter((q: unknown): q is string => typeof q === "string" && q.length > 0);
       } else if (payload.type === "slow") {
         slowNotice.value = payload.text ?? "";
       } else if (payload.type === "reset") {
@@ -263,6 +267,7 @@ export function useChat(options: UseChatOptions) {
     meta,
     sources,
     slowNotice,
+    suggestions,
     errorMessage,
     errorDetail,
     aborted,
