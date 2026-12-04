@@ -34,7 +34,7 @@ export const landingEntries: LandingEntry[] = [
     title: "政大 AI 助手",
     desc: "校園生活與各處室規定的問答,不需要先建課表,直接問就好。",
     cta: "開始提問",
-    badge: "測試版",
+    badge: "",
     image: {
       src: "/landing/assistant-preview.svg",
       alt: "AI 助手的畫面示意:提問、查詢過程與附來源的回答",
