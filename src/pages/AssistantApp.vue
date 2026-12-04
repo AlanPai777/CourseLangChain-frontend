@@ -41,6 +41,8 @@
             @canstop="(v) => onCanStop(idx, v)"
             @requery="requeryLive"
             @retry="ask"
+            :busy="chatting"
+            @ask="ask"
           />
         </div>
       </div>
@@ -375,6 +377,7 @@ main.is-empty {
   margin-top: var(--space-8);
 }
 .example-chip {
+  font-size: var(--progress-text);
   border-radius: var(--radius-full);
   color: var(--color-primary-text);
 }

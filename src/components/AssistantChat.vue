@@ -68,7 +68,7 @@
         <div class="answer-card" :class="{ 'is-error': outputError }">
           <div v-if="aborted" class="flex flex-wrap items-center gap-3">
             <p class="text-gray-600">已停止生成。</p>
-            <button type="button" class="btn btn-sm btn-ghost" @click="emits('retry', props.input)">
+            <button type="button" class="btn btn-sm btn-ghost turn-action" @click="emits('retry', props.input)">
               <Icon icon="mingcute:refresh-2-line" class="h-4 w-4" aria-hidden="true" />
               重新回答
             </button>
@@ -94,7 +94,7 @@
             <div class="grow min-w-0 flex flex-col gap-2">
               <p>{{ errorMessage }}可以再試一次,或換個問法。</p>
               <div>
-                <button type="button" class="btn btn-sm" @click="emits('retry', props.input)">
+                <button type="button" class="btn btn-sm turn-action" @click="emits('retry', props.input)">
                   <Icon icon="mingcute:refresh-2-line" class="h-4 w-4" aria-hidden="true" />
                   重試這一題
                 </button>
@@ -109,7 +109,7 @@
 
         <!-- 答案下方:來源按鈕(點開是依網站分組的視窗)與「改用查現場重新查詢」 -->
         <div v-if="finished && !outputError && sourceCount > 0">
-          <button type="button" class="btn btn-sm sources-btn" @click="sourcesOpen = true">
+          <button type="button" class="btn btn-sm sources-btn turn-action" @click="sourcesOpen = true">
             <span class="logo-stack" aria-hidden="true">
               <SiteLogo
                 v-for="g in sources!.groups.slice(0, 3)"
@@ -127,13 +127,23 @@
           <span class="grow basis-48">
             這題沒有查官網,答案來自資料庫({{ dateText(meta!.snapshotDate) }}更新),之後官網可能已有變動。
           </span>
-          <button type="button" class="btn btn-sm" @click="emits('requery', props.input)">
+          <button type="button" class="btn btn-sm turn-action" @click="emits('requery', props.input)">
             <Icon icon="mingcute:refresh-2-line" class="h-4 w-4" aria-hidden="true" />
             改用「查現場」重新查詢
           </button>
         </div>
       </div>
     </div>
+
+    <!-- 建議的下一個問題:每一個都是完整的問題,點了直接送出 -->
+    <section v-if="finished && !outputError && suggestions.length" class="follow-ups" aria-label="想知道更多">
+      <h3 class="text-sm text-gray-600">想知道更多,可以查看</h3>
+      <ul class="flex flex-wrap gap-2">
+        <li v-for="q in suggestions" :key="q">
+          <button type="button" class="btn btn-sm follow-up turn-action" :disabled="busy" @click="emits('ask', q)">{{ q }}</button>
+        </li>
+      </ul>
+    </section>
 
     <SourcesModal
       v-if="sources"
@@ -165,12 +175,15 @@ const props = defineProps<{
   /** 後端總開關有沒有開(GET /config);關著就不提供「改用查現場重新查詢」 */
   liveAvailable?: boolean;
   logoShape?: "circle" | "square";
+  /** 有另一題正在回答中:建議問題先不能按 */
+  busy?: boolean;
 }>();
 const emits = defineEmits<{
   (e: "finish", message: ChatMessage): void;
   (e: "error"): void;
   (e: "canstop", value: boolean): void;
   (e: "requery", question: string): void;
+  (e: "ask", question: string): void;
   (e: "retry", question: string): void;
 }>();
 
@@ -195,6 +208,7 @@ const {
   timeline,
   meta,
   sources,
+  suggestions,
   slowNotice,
   close,
 } = useChat({
@@ -252,6 +266,21 @@ defineExpose({ stop: close });
 </script>
 
 <style scoped>
+/* 答案下方要讓人點的按鈕,跟查詢過程的文字一樣大,不要比它小 */
+.turn-action {
+  font-size: var(--progress-text, var(--text-sm));
+}
+/* 對齊答案卡片的左緣(頭像寬度加間距) */
+.follow-ups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: calc(var(--space-8) + var(--space-3));
+}
+.follow-up {
+  border-radius: var(--radius-full);
+  color: var(--color-primary-text);
+}
 /* 外觀與 Chat.vue(選課助理)同一套:同樣的功能用同樣的元件 */
 .turn {
   display: flex;
