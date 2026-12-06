@@ -63,6 +63,27 @@
         {{ lastMessage }}
       </p>
 
+      <!--
+        還原保存的課表時套不回去的課(停開、別的學期、後端資料暫時不對)。
+        不自動刪掉:換學期或後端載錯資料時,自動刪會讓整份課表無聲無息地消失。
+        留在這台裝置,由使用者決定再試或移除。
+      -->
+      <div v-if="held.length" class="alert alert-warning text-xs py-2 flex flex-col items-start gap-1" role="alert">
+        <p class="leading-relaxed">
+          這台裝置保存的課表有 {{ held.length }} 門課沒在課表裡,先保留在這台裝置。
+          <template v-if="otherTermNote">{{ otherTermNote }}</template>
+        </p>
+        <ul class="list-disc pl-4 leading-relaxed">
+          <li v-for="c in held" :key="c.course_id">
+            {{ c.name || c.course_id }}<span v-if="c.reason" class="opacity-70">:{{ c.reason }}</span>
+          </li>
+        </ul>
+        <div class="flex gap-1">
+          <button class="btn btn-xs" :disabled="loading" @click="retryHeld">再試一次</button>
+          <button class="btn btn-xs btn-ghost" @click="discardHeld">從這台裝置移除</button>
+        </div>
+      </div>
+
       <!-- 檢視切換:週課表 / 清單 -->
       <div class="flex items-center gap-2">
         <div class="tabs tabs-boxed tabs-sm grow">
@@ -155,9 +176,17 @@
         清空課表
       </button>
 
-      <p class="text-xs opacity-50 leading-relaxed border-t border-base-300 pt-2">
-        加入的課若與現有課程衝堂、或是同一門課的另一個班,會自動替換掉舊的那幾門。
-      </p>
+      <div class="text-xs opacity-50 leading-relaxed border-t border-base-300 pt-2 flex flex-col gap-1">
+        <p>加入的課若與現有課程衝堂、或是同一門課的另一個班,會自動替換掉舊的那幾門。</p>
+        <p v-if="persistAvailable">
+          課表與志願序存在這台裝置的瀏覽器裡,關掉分頁或系統更新後再打開都還在;
+          用公用電腦的話,離開前請按下面的按鈕清除。
+        </p>
+        <p v-else>
+          這個瀏覽器不允許網站保存資料(可能封鎖了網站資料),關掉分頁後課表與志願序就會消失。
+        </p>
+      </div>
+      <ClearLocalData />
     </div>
 
     <PreferenceList v-if="showPreference" @close="showPreference = false" />
@@ -165,10 +194,11 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { Icon } from "@iconify/vue";
 import WeekTimetable from "./WeekTimetable.vue";
 import PreferenceList from "./PreferenceList.vue";
+import ClearLocalData from "./ClearLocalData.vue";
 import { useCourseDetail } from "../composables/useCourseDetail";
 import { useSchedule, type ScheduleCourse } from "../composables/useSchedule";
 import { usePreference } from "../composables/usePreference";
@@ -197,14 +227,28 @@ const {
   totalCredits,
   loading,
   lastMessage,
+  held,
+  persistAvailable,
   terms,
   currentTerm,
-  loadTerms,
-  refresh,
+  syncOnLoad,
   addCourse,
   removeCourse,
   clearSchedule,
+  retryHeld,
+  discardHeld,
 } = useSchedule();
+
+const termLabel = (t: string) => `${t.slice(0, 3)}-${t.slice(3)}`;
+/** 保留的課裡有別的學期的(課號前 4 碼是學期),換學期後最常見 */
+const otherTermNote = computed(() => {
+  const cur = currentTerm.value;
+  if (!cur) return "";
+  const others = [...new Set(held.value.map((c) => c.course_id.slice(0, 4)))].filter(
+    (t) => t !== cur
+  );
+  return others.length ? `其中有 ${others.map(termLabel).join("、")} 學期的課,目前系統是 ${termLabel(cur)}。` : "";
+});
 
 // 選單目前選到的學期。預設跟隨後端回報的「系統鎖定學期」;
 // currentTerm 是模組級共享狀態,元件重新掛載時可能已經有值,所以初值也要讀一次。
@@ -229,7 +273,7 @@ const submitAdd = async () => {
 };
 
 onMounted(() => {
-  loadTerms();
-  refresh();
+  // 新分頁、重新整理、後端重啟後:把這台裝置保存的課表套回後端(內部會先載入學期)
+  syncOnLoad();
 });
 </script>

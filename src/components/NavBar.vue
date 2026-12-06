@@ -4,7 +4,7 @@
       <button
         class="btn btn-ghost gap-1"
         @click="emits('delete')"
-        title="開始新對話(會清空這次的對話、課表、成績單與 Moodle 連結)"
+        title="開始新對話(會清空這次的對話、成績單與 Moodle 連結;課表與志願序保留)"
       >
         <Icon icon="mingcute:add-circle-line" class="h-5 w-5" />
         <span class="hidden sm:inline">新對話</span>

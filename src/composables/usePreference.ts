@@ -1,21 +1,28 @@
 import axios from "axios";
 import { computed, ref, watch } from "vue";
 import { useSchedule, type ScheduleCourse } from "./useSchedule";
+import {
+  PREFERENCE_KEY,
+  decode,
+  loadPreference,
+  parsePreference,
+  savePreference,
+} from "../utils/persisted";
 
 /**
  * 志願序清單 —— 政大選課要為每門課填一個志願序數字的那份表單。
  *
- * 刻意只活在前端(sessionStorage),不進後端 session:
+ * 刻意只活在前端(瀏覽器 localStorage,見 utils/persisted),不進後端 session:
  * 後端那份 session_schedule 記的是「使用者實際敲定的課表」,兩者語意不同 ——
  * 志願序是選課系統要填的**申請順序**,可以包含最後沒選上的課,也可以不含課表裡
  * 已經確定的課。混在一起會讓 agent 的「我的課表」變得語意不明。
- * 與 useSession 一樣用 sessionStorage:分頁關掉就消失,與後端 in-memory 的取捨一致。
+ * 存在 localStorage:關分頁、後端重啟都還在;同一台裝置的其他分頁透過 storage event 同步。
+ * 舊版存在 sessionStorage(key course-preference-order),第一次載入時搬過來。
  *
  * **清單裡的每一筆都是使用者明確加進來的**,沒有任何自動納入。
  * (早期版本讓課表的課自動進清單,結果那些課刪不掉 —— 刪完下次開又被推導回來。
  *  想把課表帶進來就按面板上那顆「加入課表裡的 N 門課」,進來之後就是普通項目,可刪。)
  */
-const STORAGE_KEY = "course-preference-order";
 
 /** 志願序的一門課(課表與聊天候選課的最小公分母)。 */
 export interface PreferenceCourse {
@@ -52,27 +59,23 @@ export function orderNumber(index: number, total: number): number {
   return Math.min(MAX_ORDER, (index + 1) * step);
 }
 
-function load(): PreferenceCourse[] {
-  try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as PreferenceCourse[]) : [];
-  } catch {
-    // 存壞了(手動改過、舊版格式)就當作沒有,不要讓整個面板掛掉
-    return [];
-  }
-}
-
 // 志願序本體:保序的課程清單。編號不存,一律由 orderNumber 現算 ——
 // 存下來的話刪一筆就得整串重寫,而且會有「存的數字與畫面不符」的機會。
-const list = ref<PreferenceCourse[]>(load());
+const list = ref<PreferenceCourse[]>(loadPreference());
 
+// 寫不進去(無痕模式 / 停用網站資料)時 savePreference 回 false,清單在這個分頁裡照常運作。
 watch(list, (v) => {
-  try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(v));
-  } catch {
-    // 無痕模式 / 停用網站資料時寫不進去。清單在這個分頁裡照常運作,只是重整後不留。
-  }
+  savePreference(v);
 });
+
+// 其他分頁改了志願序 → 換成同一份。寫回時內容相同,瀏覽器不會再發 storage event,不會來回彈。
+// key === null:別的分頁呼叫了 localStorage.clear()。
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key !== PREFERENCE_KEY && e.key !== null) return;
+    list.value = decode(e.newValue, parsePreference) ?? [];
+  });
+}
 
 /** 課表項目 → 志願序項目。兩邊只有 credits 的型別不同。 */
 export function scheduleToPreference(c: ScheduleCourse): PreferenceCourse {
@@ -141,9 +144,6 @@ export function usePreference() {
     list.value = reorderByIds(list.value, ids);
   };
 
-  /** 開新對話時一併清掉:課表與候選課都換了,舊志願序沒有意義。 */
-  const resetLocal = clear;
-
   /** 課表裡還沒進志願序的課,供「加入課表裡的 N 門課」那顆按鈕使用。 */
   const scheduleNotInList = computed(() =>
     scheduled.value
@@ -167,7 +167,6 @@ export function usePreference() {
     move,
     clear,
     reorder,
-    resetLocal,
     scheduleNotInList,
     asText,
   };

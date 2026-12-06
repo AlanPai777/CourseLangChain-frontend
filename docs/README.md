@@ -21,6 +21,7 @@
 | 課表面板 | 週課表與清單兩種檢視、學分合計、手動輸入課號加課、衝堂自動替換 |
 | 志願序清單 | 依課表列出要填的志願序；每門課顯示「第 k 志願，約 X%」的選上機率（只有通識與體育有官方資料）；「建議排序」算出期望選上門數最多的排法，使用者確認後才套用 |
 | Moodle 登入、成績單上傳 | 個人化查詢（只存在記憶體，不落地） |
+| 保存課表與志願序 | 存在使用者瀏覽器的 localStorage（`nccu-helper:v1:*`），關分頁、後端重啟後自動套回後端；套不回去的課（停開、換學期）先保留在這台裝置，由使用者決定再試或移除；同一台裝置的分頁互相同步；「清除我在這台裝置的資料」一鍵清掉。成績單與 Moodle 密碼不存瀏覽器 |
 | 使用說明 | 一頁式操作指引 |
 
 ## 在系統中的位置
@@ -82,13 +83,17 @@ src/
     CourseDetail.vue       課程詳細資料（課綱、評量、官方連結）
     HelpGuide.vue          使用說明
     MoodleLogin.vue        Moodle 帳密（只送後端記憶體）
+    ClearLocalData.vue     清除這台裝置的資料（頁內確認）
     TranscriptUpload.vue   成績單上傳
     Theme.vue              深淺色主題
     VoiceInput.vue         語音輸入（目前沒有掛載）
   composables/             狀態與邏輯：useChat、useSchedule、useSession、usePreference、
                            useCourseDetail、useHelpGuide、useMoodle、useProfile、usePeriods、
-                           useTimetableLayout、useMarkdown
-  utils/api.ts             所有 API 呼叫
+                           useTimetableLayout、useMarkdown、useLocalData
+  composables/scheduleStore.ts  課表的後端與瀏覽器同步(可注入假 API 測試)
+  composables/scheduleApi.ts    課表 API 的型別與 axios 實作(逾時 15 秒)
+  utils/persisted.ts       localStorage 的 key、格式驗證與讀寫（課表、志願序）
+  utils/safeStorage.ts     storage 讀寫的 try/catch 包裝（無痕、封鎖網站資料）
   utils/courseText.ts      課程卡片的文字處理
 ```
 
@@ -114,12 +119,16 @@ SSE 的訊息格式：`{"data": "文字"}` 是回答，`{"data": "SPECIAL_END_TO
 
 ```sh
 npx tsx src/utils/courseText.test.ts
+npx tsx src/utils/persisted.test.ts
+npx tsx src/composables/scheduleStore.test.ts
 npx tsx src/composables/usePreference.test.ts
 npx tsx src/composables/useTimetableLayout.test.ts
 ```
 
 ### 已知問題
 
+- 對話剛送出、瀏覽器還沒收到任何位元組時連線被重設,Chrome 會自動重送 `/api/ask`;若此時後端剛好重啟,保存的課表可能被空課表蓋掉。要後端提供程序啟動 id 才能補,草案見 [backend-instance-id-draft.md](backend-instance-id-draft.md)。
+- 課表面板「再試一次」的復原請求出錯、接著重新讀後端也失敗時，前端只能用最後一次成功的回應推測狀態，畫面可能暫時和後端不一致；被換掉的課會進暫時保留，不會消失，重新整理後會對齊。建議之後改成這時設 `restorePending`，讓下一次 refresh 走 reconcile、動作前先重新對齊（`scheduleStore.ts` 的 `retryHeld`）。
 - **`main` 停在 2023 年。** 目前所有功能都在 PR #1，要等後端 PR #7（課程卡片 API）合併後再合併。
 - 後端剛啟動的 30 ~ 50 秒內提問會顯示「連線中斷，EventSource 事件：error」，是後端還沒就緒，不是前端的問題。
 - 含英文字母的課號（115-1 有 131 門）不會出現在候選課程卡片，原因在後端（見 RETRIEVAL.md 的已知問題）。
