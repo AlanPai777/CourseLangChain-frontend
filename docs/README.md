@@ -126,6 +126,10 @@ src/
 
 SSE 的訊息格式：`{"data": "文字"}` 是回答，`{"data": "SPECIAL_END_TOKEN"}` 表示結束；
 `{"type": "status" | "courses" | "plans", …}` 是側通道，分別是進度提示、候選課程、排課方案。
+第一個事件是 `{"type": "meta", "request_id": …}`；出錯時的事件是 `{"data": 給使用者的訊息, "error": 例外類別, "request_id": …}`。
+
+錯誤編號：出錯時畫面顯示 request id 的前 8 碼，可以複製完整編號，維運用它在 log 與 GlitchTip 找同一個請求。
+一般 API 的伺服器錯誤（5xx）由 `src/main.ts` 的 axios 攔截器把編號接在錯誤訊息後面（`src/utils/requestId.ts`）。
 
 ### 測試
 

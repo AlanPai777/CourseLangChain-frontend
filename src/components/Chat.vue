@@ -40,6 +40,12 @@
         -->
         <div v-if="errorMessage" class="mt-2 text-sm">
           <p>{{ errorMessage }}</p>
+          <p v-if="requestId" class="mt-1 text-xs opacity-80">
+            錯誤編號 <code>{{ shortRequestId(requestId) }}</code>(回報問題時請附上)
+            <button class="btn btn-ghost btn-xs" type="button" @click="copyRequestId">
+              {{ copied ? "已複製" : "複製" }}
+            </button>
+          </p>
           <details v-if="errorDetail" class="mt-1">
             <summary class="cursor-pointer text-xs opacity-70">技術細節</summary>
             <pre
@@ -66,6 +72,7 @@ import VueMarkdown from "vue-markdown-render";
 import type MarkdownIt from "markdown-it";
 import CourseCandidates from "./CourseCandidates.vue";
 import SchedulePlans from "./SchedulePlans.vue";
+import { shortRequestId, validRequestId } from "../utils/requestId";
 
 const props = defineProps<{
   input: string;
@@ -99,6 +106,18 @@ const statusText = ref(""); // 後端 status 事件的最新一句;開始吐字�
 // 在畫面上都長成同一句「系統發生錯誤」,除錯得改用 curl 才看得到原文。
 const errorMessage = ref("");
 const errorDetail = ref("");
+// 這次回答的 request id(SSE 第一個 meta 事件),出錯時顯示;維運用它在 log 找同一個請求
+const requestId = ref<string | null>(null);
+const copied = ref(false);
+async function copyRequestId() {
+  if (!requestId.value) return;
+  try {
+    await navigator.clipboard.writeText(requestId.value);
+    copied.value = true;
+  } catch {
+    copied.value = false;   // 沒有剪貼簿權限時,畫面上的短編號仍可手抄
+  }
+}
 // 使用者按下停止(或連線斷了)而且完全沒有輸出。要有明確收尾,
 // 否則畫面停在 loading dots,看起來還在跑。
 const aborted = ref(false);
@@ -157,7 +176,9 @@ watch(data, (value) => {
   // 否則 payload.data 是 undefined,會被下面的 += 串成字面上的 "undefined"。
   // (後端日後新增事件型別時,舊前端才不會在畫面上吐字。)
   if (payload.type) {
-    if (payload.type === "courses") {
+    if (payload.type === "meta") {
+      if (validRequestId(payload.request_id)) requestId.value = payload.request_id;
+    } else if (payload.type === "courses") {
       candidates.value.push(...(payload.courses ?? []));
     } else if (payload.type === "plans") {
       plans.value = payload.plans ?? [];
@@ -171,7 +192,9 @@ watch(data, (value) => {
   if (payload.error) {
     outputError.value = true;
     errorMessage.value = payload.data ?? "系統發生錯誤";
+    // 後端只送例外類別名稱,不送訊息原文
     errorDetail.value = String(payload.error);
+    if (validRequestId(payload.request_id)) requestId.value = payload.request_id;
     return;
   }
   const token = payload.data;
