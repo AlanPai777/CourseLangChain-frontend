@@ -115,14 +115,11 @@ SSE 的訊息格式：`{"data": "文字"}` 是回答，`{"data": "SPECIAL_END_TO
 
 ### 測試
 
-純邏輯的測試不需要瀏覽器：
+純邏輯的測試不需要瀏覽器。`pnpm test` 會用 tsx 逐一執行 `src/` 底下所有 `*.test.ts`，任何一支失敗就回非 0：
 
 ```sh
-npx tsx src/utils/courseText.test.ts
-npx tsx src/utils/persisted.test.ts
-npx tsx src/composables/scheduleStore.test.ts
-npx tsx src/composables/usePreference.test.ts
-npx tsx src/composables/useTimetableLayout.test.ts
+pnpm test
+pnpm exec tsx src/utils/courseText.test.ts   # 只跑一支
 ```
 
 ### 已知問題
