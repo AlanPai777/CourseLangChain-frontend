@@ -94,7 +94,6 @@ src/
   composables/scheduleApi.ts    課表 API 的型別與 axios 實作(逾時 15 秒)
   utils/persisted.ts       localStorage 的 key、格式驗證與讀寫（課表、志願序）
   utils/safeStorage.ts     storage 讀寫的 try/catch 包裝（無痕、封鎖網站資料）
-  utils/api.ts             所有 API 呼叫
   utils/courseText.ts      課程卡片的文字處理
 ```
 
