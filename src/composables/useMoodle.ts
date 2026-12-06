@@ -1,6 +1,7 @@
 import axios from "axios";
 import { ref } from "vue";
 import { useSession } from "./useSession";
+import { API_TIMEOUT_MS } from "./scheduleApi";
 
 /**
  * Moodle 連結狀態(要問作業、成績、公告才需要)。
@@ -61,15 +62,18 @@ export function useMoodle() {
    * 中斷連結。`session` 可指定「別的」session —— 開新對話時要清掉**上一段**的帳密,
    * 那時 sessionId 已經換掉了,後端的舊帳密會留到程序重啟才消失。
    */
-  const logout = async (session?: string) => {
+  /** 回傳後端是否確實登出(清除裝置資料時要據此回報)。 */
+  const logout = async (session?: string): Promise<boolean> => {
     const target = session ?? sessionId.value;
     // **要在 await 之前**判斷這是不是「目前這段對話」:開新對話會在這個 Promise 還沒
     // 回來之前就換掉 sessionId,等回來再比就永遠不相等,畫面會卡在「已連結」。
     const isCurrent = target === sessionId.value;
     try {
-      await axios.delete("/api/moodle", { params: { session_id: target } });
+      await axios.delete("/api/moodle", { params: { session_id: target }, timeout: API_TIMEOUT_MS });
+      return true;
     } catch {
       // 後端沒連上也要把畫面狀態清掉,不要讓使用者以為還連著
+      return false;
     } finally {
       if (isCurrent) resetLocal();
     }

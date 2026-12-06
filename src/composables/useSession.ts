@@ -1,4 +1,5 @@
 import { ref } from "vue";
+import { getStorage, safeGet, safeSet } from "../utils/safeStorage";
 
 /**
  * 對話 session 識別碼。
@@ -8,6 +9,9 @@ import { ref } from "vue";
  *
  * 存在 sessionStorage 而非 localStorage —— 分頁關掉就消失,
  * 與後端刻意採用的 in-memory checkpointer 語意一致(對話不長期留存)。
+ * 課表與志願序不靠它保存,見 utils/persisted。
+ *
+ * 封鎖網站資料時連 sessionStorage 都會丟例外;那時 id 只活在記憶體,重新整理就換新的。
  */
 const STORAGE_KEY = "course-chat-session-id";
 
@@ -20,10 +24,11 @@ function newSessionId(): string {
 }
 
 function load(): string {
-  const saved = sessionStorage.getItem(STORAGE_KEY);
+  const storage = getStorage("session");
+  const saved = safeGet(storage, STORAGE_KEY);
   if (saved) return saved;
   const id = newSessionId();
-  sessionStorage.setItem(STORAGE_KEY, id);
+  safeSet(storage, STORAGE_KEY, id);
   return id;
 }
 
@@ -34,7 +39,7 @@ export function useSession() {
   /** 開一段新對話:換掉 id,後端那條 thread 的上下文就不再沿用。 */
   const resetSession = () => {
     const id = newSessionId();
-    sessionStorage.setItem(STORAGE_KEY, id);
+    safeSet(getStorage("session"), STORAGE_KEY, id);
     sessionId.value = id;
   };
 

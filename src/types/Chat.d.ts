@@ -1,7 +1,11 @@
+/** 串流怎麼結束:正常收到結束標記 / 連線中斷 / 使用者按停止 */
+type ChatEnd = "complete" | "error" | "stopped";
+
 interface ChatMessage {
   input: string
   output: string;
   time: Date;
+  ended: ChatEnd;
 }
 
 /**

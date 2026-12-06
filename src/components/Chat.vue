@@ -143,6 +143,13 @@ const query = new URLSearchParams({
 
 const { status, data, error, close } = useEventSource(`/api/ask?${query}`);
 
+/**
+ * 這次串流怎麼結束的,隨 finish 一起交給父層。
+ * 只有收到 SPECIAL_END_TOKEN 才算 complete;連線中斷(例如後端重啟)是 error,
+ * 使用者按停止是 stopped。父層據此決定課表要以後端為準,還是先檢查後端是否重啟過。
+ */
+let ended: ChatEnd = "stopped";
+
 watch(data, (value) => {
   if (!value) return;
   const payload = JSON.parse(value);
@@ -168,7 +175,10 @@ watch(data, (value) => {
     return;
   }
   const token = payload.data;
-  if (token === "SPECIAL_END_TOKEN") close();
+  if (token === "SPECIAL_END_TOKEN") {
+    ended = "complete";
+    close();
+  }
   else {
     // 開始吐字 = 上一個工具跑完了,狀態句該退場,否則會停在「正在查詢課程…」
     statusText.value = "";
@@ -178,6 +188,7 @@ watch(data, (value) => {
 
 watch(error, (err) => {
   if (err) {
+    if (ended !== "complete") ended = "error";
     outputError.value = true;
     errorMessage.value = "連線中斷,無法取得回覆。";
     // EventSource 的錯誤事件不帶訊息(它是 Event 不是 Error),只能報事件型別。
@@ -206,6 +217,7 @@ watch(status, (value) => {
       input: props.input,
       output: output.value,
       time: new Date(),
+      ended,
     });
   }
 });
