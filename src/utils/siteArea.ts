@@ -2,6 +2,7 @@
  * 同一份前端掛在三個網址上,依瀏覽器網址的主機名稱(location.hostname,不含埠號)決定這一頁是哪一區:
  *
  *   <base>          首頁(兩張入口卡片);/schedule、/assistant 照舊可用
+ *   www.<base>      同 <base>;子網域連結不帶 www.
  *   course.<base>   根路徑 / 直接是選課助理
  *   docs.<base>     根路徑 / 直接是 AI 助手
  *
@@ -59,6 +60,12 @@ function hasSubdomains(h: string): boolean {
   return h !== "localhost" && isDomain(h);
 }
 
+/** www.<base> 的 base 是 <base>;拿掉後剩下的不像網域(www.org)就保留原樣 */
+function stripWww(h: string): string {
+  const rest = h.startsWith("www.") ? h.slice("www.".length) : "";
+  return rest && isDomain(rest) ? rest : h;
+}
+
 /** 判斷網址是哪一區、base 是什麼,並算出三個去處的連結。 */
 export function resolveSite(loc: SiteLocation): Site {
   const h = normalize(loc.hostname);
@@ -79,11 +86,12 @@ export function resolveSite(loc: SiteLocation): Site {
     };
   }
 
-  if (!hasSubdomains(h)) return { area: "main", base: null, links: LOCAL_LINKS };
+  const main = stripWww(h);
+  if (!hasSubdomains(main)) return { area: "main", base: null, links: LOCAL_LINKS };
   return {
     area: "main",
-    base: h,
-    links: { home: "/", schedule: origin(`course.${h}`), assistant: origin(`docs.${h}`) },
+    base: main,
+    links: { home: "/", schedule: origin(`course.${main}`), assistant: origin(`docs.${main}`) },
   };
 }
 

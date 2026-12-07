@@ -34,6 +34,20 @@ console.log("[主網域:有子網域]");
   check(s.base === "example.org", "大寫與結尾的點都正規化");
 }
 
+console.log("[www.<base>:當成主網域,不組出 course.www.<base>]");
+{
+  const s = resolveSite(https("www.example.org"));
+  check(s.area === "main", "area 是 main");
+  check(s.base === "example.org", "base 拿掉 www.");
+  check(s.links.home === "/", "首頁用站內路徑");
+  check(s.links.schedule === "https://course.example.org/", "選課助理連到 course.<base>");
+  check(s.links.assistant === "https://docs.example.org/", "AI 助手連到 docs.<base>");
+}
+check(resolveSite(https("WWW.Example.ORG.")).base === "example.org", "大寫與結尾的點正規化後再拿掉 www.");
+check(resolveSite(https("wwwx.example.org")).base === "wwwx.example.org", "只是開頭字母相同,不拿掉");
+check(resolveSite(https("www.org")).base === "www.org", "www.org:剩下的 org 不是網域,不拿掉");
+check(resolveSite(http("www.localhost", "3000")).links.schedule === "/schedule", "www.localhost 跟 localhost 一樣用路徑");
+
 console.log("[主網域:沒有子網域,照舊用路徑]");
 for (const loc of [
   http("localhost", "3000"),
