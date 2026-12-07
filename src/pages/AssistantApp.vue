@@ -60,6 +60,22 @@
       <div class="composer-area">
         <h1 v-if="history.length" class="sr-only">政大 AI 助手</h1>
 
+        <!-- 服務還沒部署(或暫時停機):先講清楚,不要讓每一題都以連線中斷收場 -->
+        <div v-if="serviceState === 'offline'" class="ui-alert ui-alert-info service-offline" role="status">
+          <Icon icon="mingcute:information-line" class="h-5 w-5" aria-hidden="true" />
+          <div class="flex flex-col gap-2 grow">
+            <p class="font-medium">服務尚未上線</p>
+            <p>政大 AI 助手還在準備中,目前沒辦法提問。可以先用選課助理查課、排課表。</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="btn btn-sm" :disabled="rechecking" @click="recheck">
+                <span v-if="rechecking" class="loading loading-spinner loading-xs" aria-hidden="true"></span>
+                重新檢查
+              </button>
+              <router-link to="/schedule" class="btn btn-sm btn-primary">前往選課助理</router-link>
+            </div>
+          </div>
+        </div>
+
         <form class="composer" @submit.prevent="chat">
           <label for="assistant-question" class="sr-only">問政大 AI 助手</label>
           <!-- 生成中還是可以打字準備下一句,只是「送出」要等這輪結束——
@@ -73,6 +89,7 @@
             @keydown.tab="fillSample"
             enterkeyhint="send"
             autocomplete="off"
+            :disabled="serviceState === 'offline'"
           />
           <div class="composer-row">
             <LiveSwitch v-model="liveOn" :disabled="!liveAvailable" />
@@ -91,16 +108,16 @@
             <button
               class="btn btn-primary btn-square"
               type="submit"
-              :disabled="chatting"
-              :aria-label="chatting ? '回答完成後才能送出' : '送出問題'"
-              :title="chatting ? '回答完成後才能送出' : '送出問題'"
+              :disabled="chatting || !canAsk"
+              :aria-label="submitLabel"
+              :title="submitLabel"
             >
               <span v-if="chatting" class="loading loading-spinner loading-sm" aria-hidden="true"></span>
               <Icon v-else icon="mingcute:arrow-up-line" class="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
         </form>
-        <p class="composer-hint">
+        <p v-if="serviceState !== 'offline'" class="composer-hint">
           <template v-if="chatting">正在回答上一題，完成後就能送出下一題（可以先打字）。</template>
           <template v-else>
             <span class="hint-wide">按 Enter 送出。一題可能要一兩分鐘。回答可能出錯，重要事項請以學校公告為準。</span>
@@ -109,11 +126,11 @@
         </p>
 
         <!-- 範例問題:不知道從何問起時,點一下就送出(辨識優於回憶) -->
-        <section v-if="history.length === 0" class="examples" aria-labelledby="examples-title">
+        <section v-if="history.length === 0 && serviceState !== 'offline'" class="examples" aria-labelledby="examples-title">
           <h2 id="examples-title" class="text-sm font-medium text-gray-600">試試這些問題(點一下直接送出)</h2>
           <ul class="flex flex-wrap justify-center gap-2">
             <li v-for="q in examples" :key="q">
-              <button type="button" class="btn btn-sm example-chip" @click="ask(q)">
+              <button type="button" class="btn btn-sm example-chip" :disabled="!canAsk" @click="ask(q)">
                 <Icon icon="mingcute:arrow-right-up-line" class="h-4 w-4" aria-hidden="true" />
                 {{ q }}
               </button>
@@ -126,8 +143,7 @@
 </template>
 
 <script setup lang="ts">
-import axios from "axios";
-import { nextTick, onActivated, onMounted, ref } from "vue";
+import { computed, nextTick, onActivated, ref } from "vue";
 import { Icon } from "@iconify/vue";
 import NavBar from "../components/NavBar.vue";
 import AssistantChat from "../components/AssistantChat.vue";
@@ -135,7 +151,8 @@ import LiveSwitch from "../components/LiveSwitch.vue";
 import { useSession } from "../composables/useSession";
 import { useAssistantPrefs } from "../composables/useAssistantPrefs";
 import { useConfirm } from "../composables/useConfirm";
-import { ASSISTANT_CONFIG_URL } from "../config/assistant";
+import { useAssistantAvailability } from "../composables/useAssistantAvailability";
+import { questionToSend } from "../utils/questionToSend";
 
 const scrollBox = ref<HTMLDivElement | null>(null);
 
@@ -224,9 +241,29 @@ const timer = ref(0);
 
 // 「查現場」開關(預設開、記在 localStorage)與網站標誌形狀(先用圓形,?logo=square 可切換)
 const { liveOn, logoShape } = useAssistantPrefs();
-// 後端總開關(LIVE_FETCH=off)關著時開關灰掉;GET /config 失敗(舊後端、連不上)就當作可用——
-// 這題實際有沒有查現場以串流開頭的 meta 事件為準,不是這個值
-const liveAvailable = ref(true);
+// 服務狀態與查現場總開關都來自 GET /assistant-api/config(見 useAssistantAvailability)。
+// 沒有回 JSON 就是服務還沒上線:頁面說明清楚、不能送出。
+// 後端總開關(LIVE_FETCH=off)關著時查現場開關灰掉;這題實際有沒有查現場以串流開頭的 meta 事件為準。
+const { state: serviceState, liveAvailable, check: checkService, ensureChecked } = useAssistantAvailability();
+const canAsk = computed(() => serviceState.value === "online");
+const submitLabel = computed(() => {
+  if (serviceState.value === "offline") return "服務尚未上線";
+  if (serviceState.value === "checking") return "正在確認服務狀態";
+  return chatting.value ? "回答完成後才能送出" : "送出問題";
+});
+const rechecking = ref(false);
+const recheck = async () => {
+  rechecking.value = true;
+  try {
+    await checkService();
+  } finally {
+    rechecking.value = false;
+  }
+};
+// 第一次顯示與之後每次切回這頁(KeepAlive)都會觸發;已經確認上線就不再問
+onActivated(() => {
+  void ensureChecked();
+});
 
 // 獨立於排課系統的 session namespace,避免兩邊的 LangGraph thread 互相污染
 const { sessionId, resetSession } = useSession("assistant");
@@ -273,23 +310,22 @@ const startNewChat = async () => {
 };
 
 /** 送出一個問題(輸入框、「重試」都走這裡)。生成中不能送第二輪。 */
-const ask = (question: string) => {
-  const q = question.trim();
-  if (!q || chatting.value) return;
+/** 回傳有沒有真的送出:沒送出時(服務確認中、未上線、上一題還在回答)呼叫端不能清掉使用者打的字。 */
+const ask = (question: string): boolean => {
+  const q = questionToSend(question, { chatting: chatting.value, online: canAsk.value });
+  if (q === null) return false;
   history.value.push(q);
   chatting.value = true;
   followBottom = true; // 剛送出的問題一定要看得到
   nextTick(scrollToBottom);
   startAutoScroll();
+  return true;
 };
 
 const chat = () => {
   // 生成中輸入框仍可打字,但不能真的送出第二輪——同一個 session_id 一次
-  // 只能跑一個 LangGraph thread,打好的字不會被清掉,等這輪結束就能正常送出。
-  if (chatting.value || !input.value.trim()) return;
-  const q = input.value;
-  input.value = "";
-  ask(q);
+  // 只能跑一個 LangGraph thread。確定送出了才清空輸入框,打好的字等這輪結束就能送。
+  if (ask(input.value)) input.value = "";
 };
 
 // 關閉現場的答案旁邊的「改用查現場重新查詢」:打開開關、把同一個問題再問一次
@@ -308,17 +344,6 @@ const finishErrorChat = () => {
   stopAutoScroll();
   chatting.value = false;
 };
-
-onMounted(() => {
-  axios
-    .get(ASSISTANT_CONFIG_URL)
-    .then((res) => {
-      liveAvailable.value = res.data?.live_available !== false;
-    })
-    .catch(() => {
-      /* 舊後端沒有 /config:維持預設(可用) */
-    });
-});
 </script>
 
 <style scoped>
@@ -348,6 +373,10 @@ onMounted(() => {
   max-width: 52rem;
   margin: 0 auto;
   padding: var(--space-2) var(--space-4) var(--space-4);
+}
+.service-offline {
+  margin-bottom: var(--space-3);
+  font-size: var(--progress-text, var(--text-sm));
 }
 /* ---- 還沒開始對話:淺藍標題帶 + 疊上來的輸入框,整組垂直置中 ---- */
 main.is-empty {

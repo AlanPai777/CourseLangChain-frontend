@@ -13,6 +13,11 @@ export interface LandingEntry {
   cta: string;
   badge: string;
   image: { src: string; alt: string };
+  /**
+   * 需要另一個後端才能用的入口。"assistant":政大 AI 助手(nccu-agentic-rag)沒上線時,
+   * 卡片標成即將推出、不能點(見 composables/useAssistantAvailability)。
+   */
+  requires?: "assistant";
 }
 
 export const landingEntries: LandingEntry[] = [
@@ -20,7 +25,7 @@ export const landingEntries: LandingEntry[] = [
     to: "/schedule",
     icon: "mingcute:calendar-2-line",
     title: "政大選課助理",
-    desc: "用說的找課、看課綱、排出不衝堂的課表,還能估算志願序要排第幾。",
+    desc: "用說的找課、看課綱、排出不衝堂的課表,也能整理選課志願序。",
     cta: "開始排課",
     badge: "",
     image: {
@@ -39,5 +44,6 @@ export const landingEntries: LandingEntry[] = [
       src: "/landing/assistant-preview.svg",
       alt: "AI 助手的畫面示意:提問、查詢過程與附來源的回答",
     },
+    requires: "assistant",
   },
 ];

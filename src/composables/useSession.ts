@@ -1,5 +1,6 @@
 import { ref, Ref } from "vue";
-import { getStorage, safeGet, safeSet } from "../utils/safeStorage";
+import { getStorage, safeGet, safeRemove, safeSet } from "../utils/safeStorage";
+import type { StorageLike } from "../utils/safeStorage";
 
 /**
  * 對話 session 識別碼。
@@ -32,14 +33,37 @@ function storageKey(namespace: SessionNamespace): string {
   return `${STORAGE_PREFIX}:${namespace}`;
 }
 
-function load(namespace: SessionNamespace): string {
-  const storage = getStorage("session");
+/**
+ * 分 namespace 之前唯一的 key,當時只有選課助理。上線時已經開著的分頁重新整理後,
+ * 要沿用這個 session:成績單、Moodle 連結與對話脈絡都掛在它上面,換新 id 就全沒了,
+ * 舊 session 的 Moodle 帳密也會因為沒人登出而留在後端記憶體。
+ */
+export const LEGACY_STORAGE_KEY = STORAGE_PREFIX;
+
+/** 讀這個 namespace 的 session id;沒有就產生並寫回。storage 是 null(封鎖網站資料)時只回新 id。 */
+export function loadSessionId(
+  storage: StorageLike | null,
+  namespace: SessionNamespace,
+  makeId: () => string = newSessionId
+): string {
   const key = storageKey(namespace);
   const saved = safeGet(storage, key);
   if (saved) return saved;
-  const id = newSessionId();
+  if (namespace === "schedule") {
+    const legacy = safeGet(storage, LEGACY_STORAGE_KEY);
+    if (legacy) {
+      // 新 key 寫不進去(sessionStorage 滿了)也沿用舊 session,只是舊 key 留著,下次再搬
+      if (safeSet(storage, key, legacy)) safeRemove(storage, LEGACY_STORAGE_KEY);
+      return legacy;
+    }
+  }
+  const id = makeId();
   safeSet(storage, key, id);
   return id;
+}
+
+function load(namespace: SessionNamespace): string {
+  return loadSessionId(getStorage("session"), namespace);
 }
 
 // namespace 各自一個模組層級 ref,同一個 namespace 在整個 app 共用同一個 session
