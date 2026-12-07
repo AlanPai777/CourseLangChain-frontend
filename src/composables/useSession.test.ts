@@ -55,6 +55,16 @@ console.log("[舊 key 搬家]");
   check(loadSessionId(s, "schedule", makeId) === "kept", "新舊都有時以新 key 為準");
 }
 
+{
+  // sessionStorage 滿了或被鎖住:新 key 寫不進去
+  const s = memoryStorage({ [LEGACY_STORAGE_KEY]: "old-id" });
+  s.setItem = () => {
+    throw new DOMException("full", "QuotaExceededError");
+  };
+  check(loadSessionId(s, "schedule", makeId) === "old-id", "新 key 寫不進去仍沿用舊 session");
+  check(s.data.get(LEGACY_STORAGE_KEY) === "old-id", "舊 key 留著,下次再搬");
+}
+
 console.log("[新分頁]");
 {
   const s = memoryStorage();

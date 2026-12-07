@@ -51,8 +51,9 @@ export function loadSessionId(
   if (saved) return saved;
   if (namespace === "schedule") {
     const legacy = safeGet(storage, LEGACY_STORAGE_KEY);
-    if (legacy && safeSet(storage, key, legacy)) {
-      safeRemove(storage, LEGACY_STORAGE_KEY);
+    if (legacy) {
+      // 新 key 寫不進去(sessionStorage 滿了)也沿用舊 session,只是舊 key 留著,下次再搬
+      if (safeSet(storage, key, legacy)) safeRemove(storage, LEGACY_STORAGE_KEY);
       return legacy;
     }
   }
