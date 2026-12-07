@@ -17,7 +17,13 @@
       <div class="max-w-container mx-auto px-4 pb-16 entries">
         <ul class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <li v-for="(e, i) in landingEntries" :key="e.to">
-            <router-link :to="e.to" class="entry-card">
+            <!-- 後端還沒上線的入口畫成不能點的卡片(div),上線後自動變回連結 -->
+            <component
+              :is="isOpen(e) ? RouterLink : 'div'"
+              v-bind="isOpen(e) ? { to: e.to } : {}"
+              class="entry-card"
+              :class="{ 'is-disabled': !isOpen(e) }"
+            >
               <div class="entry-media">
                 <img
                   :src="e.image.src"
@@ -35,15 +41,15 @@
                     <Icon :icon="e.icon" class="h-5 w-5" />
                   </span>
                   <h2 class="text-xl font-bold grow">{{ e.title }}</h2>
-                  <span v-if="e.badge" class="badge badge-primary">{{ e.badge }}</span>
+                  <span v-if="badgeOf(e)" class="badge badge-primary">{{ badgeOf(e) }}</span>
                 </div>
                 <p class="text-gray-600">{{ e.desc }}</p>
                 <span class="entry-cta">
-                  {{ e.cta }}
-                  <Icon icon="mingcute:arrow-right-line" class="h-5 w-5 entry-arrow" aria-hidden="true" />
+                  {{ ctaOf(e) }}
+                  <Icon v-if="isOpen(e)" icon="mingcute:arrow-right-line" class="h-5 w-5 entry-arrow" aria-hidden="true" />
                 </span>
               </div>
-            </router-link>
+            </component>
           </li>
         </ul>
       </div>
@@ -59,9 +65,27 @@
 </template>
 
 <script setup lang="ts">
+import { onActivated } from "vue";
+import { RouterLink } from "vue-router";
 import { Icon } from "@iconify/vue";
 import NavBar from "../components/NavBar.vue";
 import { landingEntries } from "../config/landingEntries";
+import type { LandingEntry } from "../config/landingEntries";
+import { useAssistantAvailability } from "../composables/useAssistantAvailability";
+
+const { state: assistantState, ensureChecked } = useAssistantAvailability();
+// App.vue 用 KeepAlive:第一次顯示與之後每次回到首頁都會觸發 onActivated。
+// 還沒確認上線就再問一次,服務部署好之後不必關掉分頁也能看到入口打開。
+onActivated(() => {
+  void ensureChecked();
+});
+
+const isOpen = (e: LandingEntry) => !e.requires || assistantState.value === "online";
+const badgeOf = (e: LandingEntry) => (e.requires && assistantState.value === "offline" ? "即將推出" : e.badge);
+const ctaOf = (e: LandingEntry) => {
+  if (isOpen(e)) return e.cta;
+  return assistantState.value === "checking" ? "確認服務中…" : "尚未開放";
+};
 </script>
 
 <style scoped>
@@ -163,6 +187,21 @@ import { landingEntries } from "../config/landingEntries";
 }
 .entry-card:hover .entry-arrow {
   transform: translateX(var(--space-1));
+}
+/* 還不能用的入口:不浮起、不加底線,文字退成灰色 */
+.entry-card.is-disabled {
+  cursor: default;
+}
+.entry-card.is-disabled:hover {
+  box-shadow: var(--shadow-md);
+  transform: none;
+}
+.entry-card.is-disabled .entry-img {
+  opacity: 0.6;
+}
+.entry-card.is-disabled .entry-cta {
+  color: var(--color-gray-600);
+  text-decoration: none;
 }
 
 /* ---- 頁尾 ---- */

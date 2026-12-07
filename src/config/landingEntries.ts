@@ -13,6 +13,11 @@ export interface LandingEntry {
   cta: string;
   badge: string;
   image: { src: string; alt: string };
+  /**
+   * 需要另一個後端才能用的入口。"assistant":政大 AI 助手(nccu-agentic-rag)沒上線時,
+   * 卡片標成即將推出、不能點(見 composables/useAssistantAvailability)。
+   */
+  requires?: "assistant";
 }
 
 export const landingEntries: LandingEntry[] = [
@@ -39,5 +44,6 @@ export const landingEntries: LandingEntry[] = [
       src: "/landing/assistant-preview.svg",
       alt: "AI 助手的畫面示意:提問、查詢過程與附來源的回答",
     },
+    requires: "assistant",
   },
 ];
