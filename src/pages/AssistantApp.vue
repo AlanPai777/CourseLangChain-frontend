@@ -3,7 +3,7 @@
     <NavBar
       title="政大 AI 助手"
       icon="mingcute:chat-3-line"
-      :switch-to="{ to: '/schedule', label: '切換到選課助理' }"
+      :switch-to="{ to: site.links.schedule, label: '切換到選課助理' }"
       new-chat-hint="開始新對話(會清空這次的對話)"
       @delete="startNewChat"
     />
@@ -71,7 +71,7 @@
                 <span v-if="rechecking" class="loading loading-spinner loading-xs" aria-hidden="true"></span>
                 重新檢查
               </button>
-              <router-link to="/schedule" class="btn btn-sm btn-primary">前往選課助理</router-link>
+              <SiteLink :to="site.links.schedule" class="btn btn-sm btn-primary">前往選課助理</SiteLink>
             </div>
           </div>
         </div>
@@ -146,6 +146,8 @@
 import { computed, nextTick, onActivated, ref } from "vue";
 import { Icon } from "@iconify/vue";
 import NavBar from "../components/NavBar.vue";
+import SiteLink from "../components/SiteLink.vue";
+import { site } from "../site";
 import AssistantChat from "../components/AssistantChat.vue";
 import LiveSwitch from "../components/LiveSwitch.vue";
 import { useSession } from "../composables/useSession";

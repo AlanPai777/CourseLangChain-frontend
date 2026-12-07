@@ -2,7 +2,7 @@
   <div class="h-full flex flex-col">
     <NavBar
       title="政大選課助理"
-      :switch-to="assistantState === 'online' ? { to: '/assistant', label: '切換到 AI 助手' } : undefined"
+      :switch-to="assistantState === 'online' ? { to: site.links.assistant, label: '切換到 AI 助手' } : undefined"
       new-chat-hint="開始新對話(會清空這次的對話、成績單與 Moodle 連結;課表與志願序保留)"
       @delete="startNewChat"
     >
@@ -114,6 +114,7 @@
 import { nextTick, onActivated, ref } from "vue";
 import Chat from "../components/Chat.vue";
 import NavBar from "../components/NavBar.vue";
+import { site } from "../site";
 import MoodleLogin from "../components/MoodleLogin.vue";
 import { Icon } from "@iconify/vue";
 import Intro from "../components/Intro.vue";

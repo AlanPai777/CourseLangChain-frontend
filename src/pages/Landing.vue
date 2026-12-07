@@ -16,11 +16,12 @@
            卡片上方是該助理的展示圖(圖片與文字都在 src/config/landingEntries.ts) -->
       <div class="max-w-container mx-auto px-4 pb-16 entries">
         <ul class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <li v-for="(e, i) in landingEntries" :key="e.to">
-            <!-- 後端還沒上線的入口畫成不能點的卡片(div),上線後自動變回連結 -->
+          <li v-for="(e, i) in landingEntries" :key="e.link">
+            <!-- 後端還沒上線的入口畫成不能點的卡片(div),上線後自動變回連結。
+                 連結可能是另一個子網域(course.、docs.),所以用 SiteLink 而不是 router-link -->
             <component
-              :is="isOpen(e) ? RouterLink : 'div'"
-              v-bind="isOpen(e) ? { to: e.to } : {}"
+              :is="isOpen(e) ? SiteLink : 'div'"
+              v-bind="isOpen(e) ? { to: site.links[e.link] } : {}"
               class="entry-card"
               :class="{ 'is-disabled': !isOpen(e) }"
             >
@@ -66,9 +67,10 @@
 
 <script setup lang="ts">
 import { onActivated } from "vue";
-import { RouterLink } from "vue-router";
 import { Icon } from "@iconify/vue";
 import NavBar from "../components/NavBar.vue";
+import SiteLink from "../components/SiteLink.vue";
+import { site } from "../site";
 import { landingEntries } from "../config/landingEntries";
 import type { LandingEntry } from "../config/landingEntries";
 import { useAssistantAvailability } from "../composables/useAssistantAvailability";

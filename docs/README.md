@@ -72,6 +72,24 @@ pnpm test         # 純邏輯測試，見下方測試一節
 `docker compose run --rm build_dist` 會在容器裡跑 `pnpm run build` 並寫到本機的 `dist/`。
 改了前端要重新 build，nginx 才會拿到新版；`dist/` 若是容器以 root 寫出的，先 `sudo chown -R $USER:$USER dist`。
 
+### 網址與子網域
+
+同一份 build 依瀏覽器網址的主機名稱（`location.hostname`，不含埠號）決定根路徑顯示什麼，邏輯在 `src/utils/siteArea.ts`，路由表在 `src/router/routes.ts`：
+
+| 主機名稱 | `/` | 舊路徑 |
+|---|---|---|
+| `<主網域>`、localhost、IP | 首頁（兩張入口卡片） | `/schedule`、`/assistant` 照舊 |
+| `course.<主網域>` | 選課助理 | `/schedule` 導到 `/`；`/assistant` 整頁換到 `docs.<主網域>/` |
+| `docs.<主網域>` | AI 助手（服務沒上線時顯示服務尚未上線） | `/assistant` 導到 `/`；`/schedule` 整頁換到 `course.<主網域>/` |
+
+主網域從目前的主機名稱推出來，原始碼與 `.env` 都不寫網域，同一個映像檔放到哪個網域都能用，部署端也不必多傳 build 參數。
+主網域看不出子網域有沒有設好，所以只有至少兩段、不是 localhost 也不是 IP 的主機名稱，首頁卡片才連到 `https://course.<主網域>/`、`https://docs.<主網域>/`；
+其他情況（本機開發、用 IP 連）照舊連 `/schedule`、`/assistant`。子網域頁面的 logo 與找不到頁面的回首頁都連回主網域。
+
+localStorage 依 origin 分開：課表與志願序存在 `course.<主網域>` 底下，key 不含路徑，所以從 `/schedule` 改成 `/` 不影響舊資料。
+主網域與 `docs.` 讀不到課表，深淺色設定也是各網域各自記。
+本機要測子網域可以開 `http://course.localhost:3000`、`http://docs.localhost:3000`（瀏覽器把 `*.localhost` 指到本機），回首頁會連到 `http://localhost:3000/`。
+
 ### 技術棧
 
 Vue 3（`<script setup>`）＋ TypeScript ＋ Vite ＋ Tailwind CSS ＋ daisyUI；
@@ -107,6 +125,10 @@ src/
   utils/persisted.ts       localStorage 的 key、格式驗證與讀寫（課表、志願序）
   utils/safeStorage.ts     storage 讀寫的 try/catch 包裝（無痕、封鎖網站資料）
   utils/courseText.ts      課程卡片的文字處理
+  utils/siteArea.ts        依主機名稱判斷主網域 / course. / docs.，算出各區之間的連結
+  site.ts                  目前這一頁的 siteArea 結果（載入時算一次）
+  router/routes.ts         各區的路由表（純資料，可在 node 測試）
+  components/SiteLink.vue  跨子網域用 <a href>，站內用 router-link
 ```
 
 ### 呼叫的後端 API
