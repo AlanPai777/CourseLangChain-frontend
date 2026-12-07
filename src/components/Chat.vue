@@ -45,13 +45,16 @@
             <span class="ui-skeleton h-4 w-7/12"></span>
           </div>
           <VueMarkdown v-else-if="output.length" :source="output" :plugins="markdownPlugins" class="answer-markdown" />
-          <!-- 後端核對課程資料後更正或換掉了答案(validation 事件):上面的文字已經是更正後的版本,這裡說一聲 -->
+          <p v-else-if="!errorMessage && !candidates.length && !plans.length" class="text-gray-600">
+            這一題沒有產生回答,可以換個問法再試一次。
+          </p>
+          <!--
+            後端核對課程資料後更正或換掉了答案(validation 事件):上面的文字已經是更正後的版本,這裡說一聲。
+            必須放在上面那條 v-if / v-else-if 鏈的外面,插在中間會把「沒有產生回答」接到它後面(Chat.test.ts)。
+          -->
           <p v-if="validationNote" class="ui-alert ui-alert-info mt-3" role="status">
             <Icon icon="mingcute:information-line" class="h-5 w-5" aria-hidden="true" />
             <span>{{ validationNote }}</span>
-          </p>
-          <p v-else-if="!errorMessage && !candidates.length && !plans.length" class="text-gray-600">
-            這一題沒有產生回答,可以換個問法再試一次。
           </p>
           <CourseCandidates v-if="candidates.length" :courses="candidates" />
           <SchedulePlans v-if="plans.length" :plans="plans" />
