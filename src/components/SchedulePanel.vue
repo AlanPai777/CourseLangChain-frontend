@@ -75,7 +75,7 @@
           <Icon icon="mingcute:warning-line" class="h-5 w-5" aria-hidden="true" />
           <span>{{ idError }}</span>
         </p>
-        <p v-else id="course-id-hint" class="field-hint">9 或 13 碼數字,可在全校課程查詢系統找到</p>
+        <p v-else id="course-id-hint" class="field-hint">9 或 13 碼,可能含英文字母,可在全校課程查詢系統找到</p>
       </form>
 
       <p v-if="note" class="ui-alert ui-alert-info" role="status">
@@ -315,7 +315,7 @@ watch(currentTerm, (v) => {
 
 // 貼進 13 碼時,前 4 碼本來就是學期,把選單同步過去,免得畫面顯示的學期跟實際加的課不一致
 watch(newId, (v) => {
-  const id = v.trim();
+  const id = cleanCourseCode(v);
   if (id.length === 13 && terms.value.some((t) => t.value === id.slice(0, 4))) {
     term.value = id.slice(0, 4);
   }
