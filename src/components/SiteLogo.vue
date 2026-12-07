@@ -2,14 +2,14 @@
   <!-- 純裝飾:旁邊一定有網站名稱或網址,所以圖片用 alt="" -->
   <span
     class="site-logo"
-    :class="[shape, { 'is-fallback': !host || failed }]"
+    :class="[shape, { 'is-fallback': !src || failed }]"
     :style="{ width: px, height: px }"
     :title="name || host"
     aria-hidden="true"
   >
     <img
-      v-if="host && !failed"
-      :src="`https://${host}/favicon.ico`"
+      v-if="src && !failed"
+      :src="src"
       alt=""
       :width="size"
       :height="size"
@@ -23,6 +23,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { faviconUrl } from "../utils/siteHost";
 
 /**
  * 網站標誌:先試網站自己的小圖示(favicon,由使用者的瀏覽器直接載入,不經我們的後端);
@@ -35,6 +36,8 @@ const props = withDefaults(defineProps<{ host: string; name?: string; size?: num
 });
 
 const failed = ref(false);
+// 只載入政大網站的 favicon;host 格式不對或是校外網站就直接用名稱第一個字(見 utils/siteHost)
+const src = computed(() => (props.host ? faviconUrl(props.host) : null));
 const px = computed(() => `${props.size}px`);
 const letter = computed(() => ((props.name || props.host || "?").trim()[0] ?? "?").toUpperCase());
 </script>
