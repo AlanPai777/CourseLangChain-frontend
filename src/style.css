@@ -1,3 +1,8 @@
+/*
+ * 全站樣式。數值一律用 tokens(src/styles/tokens.js 產生的 CSS 變數),不寫死色碼與 px。
+ * daisyUI 的 btn / input / badge / tabs 在這裡依 DESIGN.md 第 5 節重新定義外觀,
+ * 元件裡照常寫 class="btn btn-primary" 就會拿到規範的樣子。
+ */
 @tailwind base;
 
 @layer base {
@@ -13,22 +18,483 @@
     overflow: hidden;
   }
 
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--leading-normal);
+    color: var(--color-gray-900);
+    background-color: var(--color-gray-50);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    line-height: var(--leading-tight);
+  }
+
+  /* 焦點一律清楚可見(DESIGN.md 第 8 節) */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* placeholder 用次要文字色:有 label 的欄位它只是範例,但仍要讀得到(4.5:1)。
+     要比 Tailwind preflight 的 input::placeholder 更具體,才蓋得過它的 gray-400 */
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-gray-600);
+    opacity: 1;
+  }
+
   .h-real {
     height: var(--doc-height);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
 @tailwind components;
+
+@layer components {
+  /* ---------- 按鈕 ---------- */
+  /* 沒有加修飾的 .btn 就是 Secondary:白底、gray-200 框線、gray-900 字 */
+  .btn,
+  .btn-secondary {
+    height: var(--control-h);
+    min-height: var(--control-h);
+    padding-inline: var(--space-4);
+    gap: var(--space-2);
+    border: 1px solid var(--color-gray-200);
+    border-radius: var(--radius-md);
+    background-color: var(--color-gray-0);
+    color: var(--color-gray-900);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-tight);
+    text-transform: none;
+    flex-wrap: nowrap;
+    animation: none;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
+  }
+  .btn:hover,
+  .btn-secondary:hover {
+    background-color: var(--color-gray-100);
+    border-color: var(--color-gray-200);
+  }
+  .btn:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .btn-primary,
+  .btn-primary:hover {
+    background-color: var(--color-primary-600);
+    border-color: var(--color-primary-600);
+    color: var(--color-on-primary);
+  }
+  .btn-primary:hover {
+    background-color: var(--color-primary-700);
+    border-color: var(--color-primary-700);
+  }
+
+  .btn-ghost,
+  .btn-ghost:hover {
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--color-gray-900);
+  }
+  .btn-ghost:hover {
+    background-color: var(--color-gray-100);
+  }
+
+  .btn-danger,
+  .btn-danger:hover {
+    background-color: var(--color-danger);
+    border-color: var(--color-danger);
+    color: var(--color-on-primary);
+  }
+  .btn-danger:hover {
+    filter: brightness(0.92);
+  }
+
+  .btn-sm {
+    height: var(--control-h-sm);
+    min-height: var(--control-h-sm);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-sm);
+  }
+  .btn-square,
+  .btn-circle {
+    width: var(--control-h);
+    padding: 0;
+  }
+  .btn-square.btn-sm,
+  .btn-circle.btn-sm {
+    width: var(--control-h-sm);
+  }
+  .btn-circle {
+    border-radius: var(--radius-full);
+  }
+
+  /* 停用:灰底灰字,但保留滑鼠事件,讓 title 說明「為什麼不能按」看得到 */
+  .btn:disabled,
+  .btn[disabled],
+  .btn:disabled:hover,
+  .btn[disabled]:hover {
+    background-color: var(--color-gray-100);
+    border-color: var(--color-gray-100);
+    color: var(--color-gray-400);
+    cursor: not-allowed;
+    pointer-events: auto;
+    filter: none;
+  }
+  .btn-ghost:disabled,
+  .btn-ghost[disabled] {
+    background-color: transparent;
+    border-color: transparent;
+  }
+
+  /* ---------- 表單 ---------- */
+  .input,
+  .select {
+    height: var(--control-h);
+    min-height: var(--control-h);
+    padding-inline: var(--space-3);
+    /* 框線要和白底有 3:1 對比才認得出是欄位,gray-200/400 都不夠 */
+    border: 1px solid var(--color-gray-600);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-gray-0);
+    color: var(--color-gray-900);
+    /* 16px:手機 Safari 不會在聚焦時自動放大畫面 */
+    font-size: var(--text-base);
+  }
+  .select {
+    padding-right: var(--space-8);
+  }
+  .input:focus,
+  .select:focus,
+  .input:focus-visible,
+  .select:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .input:disabled,
+  .select:disabled {
+    background-color: var(--color-gray-100);
+    border-color: var(--color-gray-200);
+    color: var(--color-gray-400);
+    cursor: not-allowed;
+  }
+  .input[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .field-label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--color-gray-900);
+  }
+  .field-hint {
+    font-size: var(--text-xs);
+    color: var(--color-gray-600);
+  }
+  /* 錯誤訊息:顏色 + 圖示 + 文字,不只靠顏色 */
+  .field-error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--color-danger-text);
+  }
+  .field-error > svg {
+    flex: none;
+    color: var(--color-danger);
+  }
+
+  .checkbox {
+    border-color: var(--color-gray-600);
+    border-radius: var(--radius-sm);
+  }
+
+  /* ---------- 卡片 ---------- */
+  .ui-card {
+    background-color: var(--color-gray-0);
+    border: 1px solid var(--color-gray-200);
+    border-radius: var(--radius-md);
+  }
+  .ui-card-link {
+    cursor: pointer;
+    transition:
+      box-shadow var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out);
+  }
+  .ui-card-link:hover {
+    border-color: var(--color-primary-100);
+    box-shadow: var(--shadow-md);
+  }
+
+  /* 帶政大藍的小圖示方塊(範例問題、說明、首頁入口共用) */
+  .ui-icon-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-8);
+    height: var(--space-8);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-primary-surface);
+    color: var(--color-primary-text);
+  }
+
+  /* ---------- Inline alert(需要注意的持續狀態) ---------- */
+  .ui-alert {
+    --alert-color: var(--color-gray-400);
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-gray-200);
+    border-left: var(--space-1) solid var(--alert-color);
+    border-radius: var(--radius-md);
+    /* gray-50 而不是 gray-100:警告色的圖示在 gray-100 上只有 2.9:1,在 gray-50 上有 3:1 */
+    background-color: var(--color-gray-50);
+    color: var(--color-gray-900);
+    font-size: var(--text-sm);
+  }
+  .ui-alert > svg:first-child {
+    flex: none;
+    color: var(--alert-color);
+  }
+  .ui-alert-info {
+    --alert-color: var(--color-info);
+  }
+  .ui-alert-success {
+    --alert-color: var(--color-success);
+  }
+  .ui-alert-warning {
+    --alert-color: var(--color-warning);
+  }
+  .ui-alert-danger {
+    --alert-color: var(--color-danger);
+  }
+
+  /* ---------- Skeleton ---------- */
+  .ui-skeleton {
+    background-color: var(--color-gray-200);
+    border-radius: var(--radius-sm);
+    animation: ui-pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes ui-pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+
+  /* ---------- Badge:中性底,狀態用色點表示 ---------- */
+  .badge,
+  .badge-success,
+  .badge-warning,
+  .badge-error,
+  .badge-outline {
+    height: auto;
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-gray-200);
+    border-radius: var(--radius-full);
+    background-color: var(--color-gray-100);
+    color: var(--color-gray-900);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-normal);
+  }
+  .badge-primary {
+    border-color: transparent;
+    background-color: var(--color-primary-surface);
+    color: var(--color-primary-text);
+  }
+  .badge-success::before,
+  .badge-warning::before,
+  .badge-error::before {
+    content: "";
+    flex: none;
+    width: var(--space-2);
+    height: var(--space-2);
+    border-radius: var(--radius-full);
+    background-color: var(--dot-color);
+  }
+  .badge-success {
+    --dot-color: var(--color-success);
+  }
+  .badge-warning {
+    --dot-color: var(--color-warning);
+  }
+  .badge-error {
+    --dot-color: var(--color-danger);
+  }
+
+  /* ---------- 分段切換(週課表 / 清單) ---------- */
+  .tabs-boxed {
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border-radius: var(--radius-md);
+    background-color: var(--color-gray-100);
+  }
+  .tabs-boxed .tab {
+    flex: 1;
+    height: var(--control-h-sm);
+    border-radius: var(--radius-sm);
+    color: var(--color-gray-600);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+  .tabs-boxed .tab:hover {
+    color: var(--color-gray-900);
+  }
+  .tabs-boxed .tab-active:not(.tab-disabled):not([disabled]),
+  .tabs-boxed .tab-active:not(.tab-disabled):not([disabled]):hover {
+    background-color: var(--color-gray-0);
+    color: var(--color-primary-text);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .link {
+    color: var(--color-primary-text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  /* ---------- 觸控:手機與觸控螢幕上,所有按鈕與欄位至少 44px ---------- */
+  @media (max-width: 767px), (pointer: coarse) {
+    .btn,
+    .btn-sm,
+    .input,
+    .select {
+      height: var(--control-h-touch);
+      min-height: var(--control-h-touch);
+    }
+    .btn-square,
+    .btn-circle,
+    .btn-square.btn-sm,
+    .btn-circle.btn-sm {
+      width: var(--control-h-touch);
+    }
+    .tabs-boxed .tab {
+      height: var(--control-h-touch);
+    }
+  }
+
+  /* ---------- 助理回答的 Markdown 內文(兩個助理共用) ---------- */
+  .answer-markdown {
+    overflow-wrap: anywhere;
+    line-height: var(--leading-normal);
+  }
+  .answer-markdown > * + * {
+    margin-top: var(--space-3);
+  }
+  .answer-markdown h1,
+  .answer-markdown h2 {
+    margin-top: var(--space-6);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    line-height: var(--leading-tight);
+  }
+  .answer-markdown h3,
+  .answer-markdown h4 {
+    margin-top: var(--space-4);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+    line-height: var(--leading-tight);
+  }
+  .answer-markdown > :first-child {
+    margin-top: 0;
+  }
+  .answer-markdown ul {
+    list-style: disc;
+    padding-left: var(--space-6);
+  }
+  .answer-markdown ol {
+    list-style: decimal;
+    padding-left: var(--space-6);
+  }
+  .answer-markdown li + li {
+    margin-top: var(--space-1);
+  }
+  .answer-markdown strong {
+    font-weight: var(--weight-bold);
+  }
+  .answer-markdown a {
+    color: var(--color-primary-text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .answer-markdown code {
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-gray-100);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+  .answer-markdown pre {
+    overflow-x: auto;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background-color: var(--color-gray-100);
+  }
+  .answer-markdown pre code {
+    padding: 0;
+  }
+  .answer-markdown blockquote {
+    padding-left: var(--space-3);
+    border-left: var(--space-1) solid var(--color-primary-100);
+    color: var(--color-gray-600);
+  }
+  .answer-markdown hr {
+    border-color: var(--color-gray-200);
+  }
+  /* 表格:外層可水平捲動(手機上不撐破版面),數字用等寬字;表頭帶一點政大藍 */
+  .answer-markdown table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  .answer-markdown th,
+  .answer-markdown td {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--color-gray-200);
+    text-align: left;
+    vertical-align: top;
+  }
+  .answer-markdown th {
+    background-color: var(--color-primary-surface);
+    color: var(--color-primary-text);
+    font-weight: var(--weight-medium);
+    white-space: nowrap;
+  }
+}
+
 @tailwind utilities;
-
-table {
-  @apply m-2 table-fixed border-spacing-2;
-}
-
-tr {
-  @apply border-b border-b-neutral-content;
-}
-
-td {
-  @apply py-1;
-}

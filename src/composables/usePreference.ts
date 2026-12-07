@@ -144,6 +144,12 @@ export function usePreference() {
     list.value = reorderByIds(list.value, ids);
   };
 
+  /** 移除、清空前先存一份,讓 Toast 的「復原」放回原本的順序。 */
+  const snapshot = () => list.value.slice();
+  const restore = (saved: PreferenceCourse[]) => {
+    list.value = saved.slice();
+  };
+
   /** 課表裡還沒進志願序的課,供「加入課表裡的 N 門課」那顆按鈕使用。 */
   const scheduleNotInList = computed(() =>
     scheduled.value
@@ -167,6 +173,8 @@ export function usePreference() {
     move,
     clear,
     reorder,
+    snapshot,
+    restore,
     scheduleNotInList,
     asText,
   };
@@ -292,7 +300,7 @@ export function usePreferenceChances() {
       chances.value = next;
       error.value = "";
     } catch {
-      if (mine === seq) error.value = "選上機率暫時無法取得（後端沒有回應）";
+      if (mine === seq) error.value = "選上機率暫時查不到,伺服器沒有回應。排序和複製清單不受影響。";
     }
   };
 

@@ -1,81 +1,79 @@
 <template>
-  <div class="mt-3 flex flex-col gap-2">
-    <p class="text-xs opacity-70">
-      查到的課程:點課名看完整大綱,也可以直接加入課表,或用
-      <Icon icon="mingcute:star-line" class="h-3 w-3 inline align-text-bottom" />
-      加進志願序。
-    </p>
+  <section class="mt-4 flex flex-col gap-3" aria-label="查到的課程">
+    <p class="text-sm text-gray-600">查到的課程:點課名看完整大綱,或直接加入課表、志願序。</p>
 
-    <div
-      v-for="c in courses"
-      :key="c.course_id"
-      class="bg-base-100 text-base-content rounded-xl p-3 flex gap-3 items-start shadow-sm"
-    >
-      <div class="grow min-w-0">
-        <button
-          class="font-medium text-sm text-left line-clamp-2 hover:underline underline-offset-2"
-          :title="`${c.name}(點擊看課程大綱)`"
-          @click="openDetail(c.course_id)"
-        >
-          {{ c.name }}
-        </button>
-        <div class="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-xs opacity-70">
-          <span class="flex items-center gap-1">
-            <Icon icon="mingcute:user-3-line" class="h-3 w-3" />{{ c.teacher || "－" }}
-          </span>
-          <span class="flex items-center gap-1">
-            <Icon icon="mingcute:time-line" class="h-3 w-3" />{{ c.time || "時間未定" }}
-          </span>
-          <span class="flex items-center gap-1">
-            <Icon icon="mingcute:book-2-line" class="h-3 w-3" />{{ c.credits || "?" }} 學分
-          </span>
+    <ul class="flex flex-col gap-3">
+      <li v-for="c in courses" :key="c.course_id" class="ui-card candidate">
+        <div class="min-w-0">
+          <button
+            type="button"
+            class="course-name"
+            :title="`${c.name}(看課程大綱)`"
+            @click="openDetail(c.course_id)"
+          >
+            {{ c.name }}
+          </button>
+          <div class="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-sm text-gray-600">
+            <span class="inline-flex items-center gap-1">
+              <Icon icon="mingcute:user-3-line" class="h-4 w-4" aria-hidden="true" /><span class="sr-only">授課教師</span>{{ c.teacher || "－" }}
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <Icon icon="mingcute:time-line" class="h-4 w-4" aria-hidden="true" /><span class="sr-only">上課時間</span>{{ c.time || "時間未定" }}
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <Icon icon="mingcute:book-2-line" class="h-4 w-4" aria-hidden="true" />{{ c.credits || "?" }} 學分
+            </span>
+          </div>
         </div>
-      </div>
-      <div class="flex flex-col gap-1 shrink-0 items-stretch">
-        <button
-          class="btn btn-xs"
-          :class="inSchedule(c.course_id) ? 'btn-ghost' : 'btn-primary'"
-          :disabled="loading || inSchedule(c.course_id)"
-          @click="add(c.course_id)"
-        >
-          <Icon
-            :icon="
-              inSchedule(c.course_id) ? 'mingcute:check-line' : 'mingcute:add-line'
-            "
-            class="h-4 w-4"
-          />
-          {{ inSchedule(c.course_id) ? "已加入" : "加入課表" }}
-        </button>
-        <!--
-          加進志願序。刻意與「加入課表」分開:志願序是選課系統要填的申請順序,
-          可以包含最後沒選上的課;課表是已經敲定的那份。混成同一顆按鈕會讓
-          「我到底排了什麼」變得說不清楚。
-        -->
-        <button
-          class="btn btn-xs btn-ghost"
-          :class="{ 'text-primary': inPreference(c.course_id) }"
-          @click="togglePreference(toPreference(c))"
-          :title="inPreference(c.course_id) ? '從志願序移除' : '加進志願序'"
-        >
-          <Icon
-            :icon="
-              inPreference(c.course_id) ? 'mingcute:star-fill' : 'mingcute:star-line'
-            "
-            class="h-4 w-4"
-          />
-          志願序
-        </button>
-        <button class="btn btn-xs btn-ghost" @click="openDetail(c.course_id)">
-          <Icon icon="mingcute:document-line" class="h-4 w-4" />
-          詳細
-        </button>
-      </div>
-    </div>
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            class="btn btn-sm"
+            :disabled="loading || inSchedule(c.course_id)"
+            :title="inSchedule(c.course_id) ? '這門課已經在你的課表裡' : ''"
+            @click="add(c.course_id)"
+          >
+            <span v-if="addingId === c.course_id" class="loading loading-spinner loading-xs" aria-hidden="true"></span>
+            <Icon
+              v-else
+              :icon="inSchedule(c.course_id) ? 'mingcute:check-line' : 'mingcute:add-line'"
+              class="h-4 w-4"
+              aria-hidden="true"
+            />
+            {{ inSchedule(c.course_id) ? "已在課表" : "加入課表" }}
+          </button>
+          <!--
+            加進志願序。刻意與「加入課表」分開:志願序是選課系統要填的申請順序,
+            可以包含最後沒選上的課;課表是已經敲定的那份。混成同一顆按鈕會讓
+            「我到底排了什麼」變得說不清楚。
+          -->
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            :aria-pressed="inPreference(c.course_id)"
+            @click="togglePreference(toPreference(c))"
+          >
+            <Icon
+              :icon="inPreference(c.course_id) ? 'mingcute:star-fill' : 'mingcute:star-line'"
+              class="h-4 w-4"
+              :class="{ 'text-primary-text': inPreference(c.course_id) }"
+              aria-hidden="true"
+            />
+            {{ inPreference(c.course_id) ? "已在志願序" : "加入志願序" }}
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" @click="openDetail(c.course_id)">
+            <Icon icon="mingcute:document-line" class="h-4 w-4" aria-hidden="true" />
+            看大綱
+          </button>
+        </div>
+      </li>
+    </ul>
 
-    <p v-if="message" class="text-xs opacity-70 leading-relaxed">
-      {{ message }}
+    <p v-if="message" class="ui-alert ui-alert-info" role="status">
+      <Icon icon="mingcute:information-line" class="h-5 w-5" aria-hidden="true" />
+      <span>{{ message }}</span>
     </p>
-  </div>
+  </section>
 </template>
 
 <script setup lang="ts">
@@ -94,14 +92,17 @@ import {
  * 課程資料來自後端 SSE 側通道(main.py 攔 on_tool_end),13 位 course_id 沒有
  * 經過 LLM 轉述,所以不會有抄錯/捏造的問題——這正是不讓模型把 id 印在表格裡的原因。
  * 加課走既有的 useSchedule().addCourse(),衝堂替換與學分計算全由後端 scheduler 決定。
+ *
+ * 一則回答可能有好幾張卡片,所以卡片上的按鈕都用 Secondary/Ghost:
+ * 整頁的主要按鈕只有輸入框旁的「送出」。
  */
 defineProps<{ courses: CourseCandidate[] }>();
 
-// 點課名或「詳細」打開課程卡片(全頁共用一張,掛在 App.vue)
+// 點課名或「看大綱」打開課程卡片(全頁共用一張)
 const { open: openDetail } = useCourseDetail();
 
 // courses / loading / lastMessage 是 useSchedule 的模組級共享狀態:
-// 這裡按下加入,右側課表面板會同步更新,不必另外通知。
+// 這裡按下加入,課表面板會同步更新,不必另外通知。
 const {
   courses: scheduled,
   loading,
@@ -122,14 +123,40 @@ const toPreference = (c: CourseCandidate): PreferenceCourse => ({
 });
 
 // lastMessage 是全域共享的,直接顯示會讓每則訊息下方都跳出同一句;
-// 只在自己這張卡片按下加入後才複製一份留在本地。
+// 只在自己這組卡片按下加入後才複製一份留在本地。
 const message = ref("");
+const addingId = ref("");
 
 const inSchedule = (id: string) =>
   scheduled.value.some((c) => c.course_id === id);
 
 const add = async (id: string) => {
+  addingId.value = id;
   await addCourse(id);
+  addingId.value = "";
   message.value = lastMessage.value;
 };
 </script>
+
+<style scoped>
+.candidate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-left: var(--space-1) solid var(--color-primary-600);
+}
+.course-name {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-primary-text);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.course-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+</style>

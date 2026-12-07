@@ -1,0 +1,471 @@
+<template>
+  <div class="assistant-page h-full flex flex-col">
+    <NavBar
+      title="政大 AI 助手"
+      icon="mingcute:chat-3-line"
+      :switch-to="{ to: '/schedule', label: '切換到選課助理' }"
+      new-chat-hint="開始新對話(會清空這次的對話)"
+      @delete="startNewChat"
+    />
+
+    <main
+      id="main"
+      class="grow flex flex-col"
+      :class="history.length === 0 ? 'is-empty overflow-auto' : 'overflow-hidden'"
+    >
+      <!-- 對話中:訊息清單 -->
+      <!--
+        relative 不能拿掉:裡面的 sr-only 文字是絕對定位,捲動區沒有定位基準時,它們會算到整個頁面上,
+        把頁面撐得比視窗高。
+      -->
+      <div v-if="history.length" ref="scrollBox"
+        class="thread-scroll relative grow overflow-auto"
+        @scroll="onThreadScroll"
+        @wheel.passive="noteUserInput"
+        @touchmove.passive="noteUserInput"
+        @keydown="noteUserInput"
+        @pointerdown="holdPointer"
+      >
+        <div class="thread">
+          <AssistantChat
+            v-for="(i, idx) in history"
+            :key="idx"
+            :ref="(el) => setChatRef(idx, el)"
+            :input="i"
+            :session-id="sessionId"
+            :live="liveOn && liveAvailable"
+            :live-available="liveAvailable"
+            :logo-shape="logoShape"
+            @finish="finishChat"
+            @error="finishErrorChat"
+            @canstop="(v) => onCanStop(idx, v)"
+            @requery="requeryLive"
+            @retry="ask"
+            :busy="chatting"
+            @ask="ask"
+          />
+        </div>
+      </div>
+
+      <!--
+        輸入區:還沒開始對話時置中(聚焦在「問」這件事),開始後固定在底部。
+        兩種狀態用同一個輸入框,外觀與操作一致。
+      -->
+      <!-- 還沒開始對話:淺藍色帶,輸入框往上疊在它的下緣,整組垂直置中 -->
+      <section v-if="history.length === 0" class="assistant-hero" aria-labelledby="assistant-title">
+        <p class="empty-eyebrow">政大 AI 助手</p>
+        <h1 id="assistant-title" class="empty-title">問我政大生活的任何問題</h1>
+      </section>
+
+      <div class="composer-area">
+        <h1 v-if="history.length" class="sr-only">政大 AI 助手</h1>
+
+        <form class="composer" @submit.prevent="chat">
+          <label for="assistant-question" class="sr-only">問政大 AI 助手</label>
+          <!-- 生成中還是可以打字準備下一句,只是「送出」要等這輪結束——
+               同一個 session_id/LangGraph thread 一次只能跑一輪。 -->
+          <input
+            id="assistant-question"
+            v-model="input"
+            type="text"
+            class="composer-input"
+            :placeholder="history.length === 0 ? `例如:${sampleQuestion}` : '接著輸入你的問題…'"
+            @keydown.tab="fillSample"
+            enterkeyhint="send"
+            autocomplete="off"
+          />
+          <div class="composer-row">
+            <LiveSwitch v-model="liveOn" :disabled="!liveAvailable" />
+            <span class="grow" />
+            <!-- 停止鈕由這裡自己畫(不用 Teleport),狀態由子元件的 canstop 事件更新,
+                 按下時透過 ref 呼叫子元件 defineExpose 出來的 stop()。 -->
+            <button
+              v-if="chatting && canStopIdx !== null"
+              type="button"
+              class="btn"
+              @click="stopActive"
+            >
+              <Icon icon="mingcute:stop-circle-line" class="h-5 w-5" aria-hidden="true" />
+              停止生成
+            </button>
+            <button
+              class="btn btn-primary btn-square"
+              type="submit"
+              :disabled="chatting"
+              :aria-label="chatting ? '回答完成後才能送出' : '送出問題'"
+              :title="chatting ? '回答完成後才能送出' : '送出問題'"
+            >
+              <span v-if="chatting" class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+              <Icon v-else icon="mingcute:arrow-up-line" class="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+        </form>
+        <p class="composer-hint">
+          <template v-if="chatting">正在回答上一題，完成後就能送出下一題（可以先打字）。</template>
+          <template v-else>
+            <span class="hint-wide">按 Enter 送出。一題可能要一兩分鐘。回答可能出錯，重要事項請以學校公告為準。</span>
+            <span class="hint-narrow">一題約需一兩分鐘，回答可能出錯，請以學校公告為準。</span>
+          </template>
+        </p>
+
+        <!-- 範例問題:不知道從何問起時,點一下就送出(辨識優於回憶) -->
+        <section v-if="history.length === 0" class="examples" aria-labelledby="examples-title">
+          <h2 id="examples-title" class="text-sm font-medium text-gray-600">試試這些問題(點一下直接送出)</h2>
+          <ul class="flex flex-wrap justify-center gap-2">
+            <li v-for="q in examples" :key="q">
+              <button type="button" class="btn btn-sm example-chip" @click="ask(q)">
+                <Icon icon="mingcute:arrow-right-up-line" class="h-4 w-4" aria-hidden="true" />
+                {{ q }}
+              </button>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </main>
+  </div>
+</template>
+
+<script setup lang="ts">
+import axios from "axios";
+import { nextTick, onActivated, onMounted, ref } from "vue";
+import { Icon } from "@iconify/vue";
+import NavBar from "../components/NavBar.vue";
+import AssistantChat from "../components/AssistantChat.vue";
+import LiveSwitch from "../components/LiveSwitch.vue";
+import { useSession } from "../composables/useSession";
+import { useAssistantPrefs } from "../composables/useAssistantPrefs";
+import { useConfirm } from "../composables/useConfirm";
+import { ASSISTANT_CONFIG_URL } from "../config/assistant";
+
+const scrollBox = ref<HTMLDivElement | null>(null);
+
+// 要不要跟著回答往下捲,看的是使用者有沒有往上滑,不是「離底部多遠」:新內容一次長很多時,
+// 用距離判斷會以為使用者走開了而不再跟。畫面自己也會往上移(答案開始出字時進度清單收合,內容變短),
+// 所以只有使用者正在操作捲動時的上移才算數。
+let followBottom = true;
+let lastTop = 0;
+let lastInput = -Infinity;
+let pointerHeld = false; // 拖著捲軸的期間
+// 滾輪放開後瀏覽器的平滑捲動還會持續一小段,這段時間內的捲動仍算使用者的
+const INPUT_WINDOW_MS = 600;
+
+const noteUserInput = () => {
+  lastInput = performance.now();
+};
+
+const holdPointer = () => {
+  pointerHeld = true;
+  noteUserInput();
+  const release = () => {
+    pointerHeld = false;
+    noteUserInput();
+    window.removeEventListener("pointerup", release);
+    window.removeEventListener("pointercancel", release);
+  };
+  window.addEventListener("pointerup", release);
+  window.addEventListener("pointercancel", release);
+};
+
+const onThreadScroll = () => {
+  const el = scrollBox.value;
+  if (!el) return;
+  const fromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+  const byUser = pointerHeld || performance.now() - lastInput < INPUT_WINDOW_MS;
+  // 使用者往上滑就停止跟隨,滑回底部附近就恢復
+  if (byUser && el.scrollTop < lastTop && fromBottom > 1) followBottom = false;
+  else if (fromBottom < 24) followBottom = true;
+  lastTop = el.scrollTop;
+};
+
+// 只捲訊息區本身。scrollIntoView 會連外層一起捲,外層是 overflow: hidden,使用者捲不回來。
+const scrollToBottom = () => {
+  const el = scrollBox.value;
+  if (el) el.scrollTop = el.scrollHeight;
+};
+
+const startAutoScroll = () => {
+  clearInterval(timer.value);
+  timer.value = setInterval(() => {
+    if (followBottom) scrollToBottom();
+  }, 300);
+};
+
+/** 這一輪結束:停掉定時捲動,最後再捲一次,讓答案下方才出現的按鈕看得到。 */
+const stopAutoScroll = () => {
+  clearInterval(timer.value);
+  nextTick(() => {
+    if (followBottom) scrollToBottom();
+  });
+};
+
+// 切到另一頁再回來(KeepAlive),瀏覽器會把捲動位置歸零:正在跟隨就回到底部,否則回到原本看的地方
+onActivated(() => {
+  const el = scrollBox.value;
+  if (!el) return;
+  if (followBottom) scrollToBottom();
+  else el.scrollTop = lastTop;
+});
+
+const chatting = ref(false);
+const input = ref("");
+
+// 只在首頁、框裡沒有字的時候攔下 Tab。其他情況照常移到下一個按鈕,中文選字中也不攔
+const fillSample = (event: KeyboardEvent) => {
+  if (history.value.length || input.value || event.isComposing) return;
+  if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+  event.preventDefault();
+  input.value = sampleQuestion;
+};
+// 輸入框空白首頁的提示句,按 Tab 會原樣填進去,所以和範例按鈕共用同一個字串
+const sampleQuestion = "目前政治大學的校長是誰?";
+const examples = ["最近有什麼公告?", sampleQuestion, "怎麼申請休學?"];
+const history = ref<string[]>([]);
+const timer = ref(0);
+
+// 「查現場」開關(預設開、記在 localStorage)與網站標誌形狀(先用圓形,?logo=square 可切換)
+const { liveOn, logoShape } = useAssistantPrefs();
+// 後端總開關(LIVE_FETCH=off)關著時開關灰掉;GET /config 失敗(舊後端、連不上)就當作可用——
+// 這題實際有沒有查現場以串流開頭的 meta 事件為準,不是這個值
+const liveAvailable = ref(true);
+
+// 獨立於排課系統的 session namespace,避免兩邊的 LangGraph thread 互相污染
+const { sessionId, resetSession } = useSession("assistant");
+const { confirm } = useConfirm();
+
+// 停止鈕:哪個 history 索引「現在可以被停止」,以及對應元件實例的參照——
+// 子元件用 canstop 事件通報狀態變化,按下停止鈕時透過這裡存的實例呼叫
+// 它 defineExpose 出來的 stop()。同一時間理論上只會有最新那筆是 true。
+type StoppableRef = { stop: () => void };
+const chatRefs: Record<number, StoppableRef | null> = {};
+const canStopIdx = ref<number | null>(null);
+const setChatRef = (idx: number, el: unknown) => {
+  chatRefs[idx] = el as StoppableRef | null;
+};
+const onCanStop = (idx: number, value: boolean) => {
+  if (value) canStopIdx.value = idx;
+  else if (canStopIdx.value === idx) canStopIdx.value = null;
+};
+const stopActive = () => {
+  const idx = canStopIdx.value;
+  if (idx !== null) chatRefs[idx]?.stop();
+};
+
+// 回答進行中也能按:清掉 history 會卸載 AssistantChat、關掉串流(useChat 的 onUnmounted),
+// 卸載時不會再呼叫 finishChat,所以這裡自己解鎖輸入框、停掉自動捲動、收掉停止鈕。
+// 後端的對話脈絡換掉就回不來,有對話時先確認。
+const startNewChat = async () => {
+  if (history.value.length) {
+    const ok = await confirm({
+      title: "開始新對話?",
+      body: "目前的對話會清空,清空後無法復原。",
+      confirmText: "清空並開始",
+      danger: true,
+    });
+    if (!ok) return;
+  }
+  history.value = [];
+  followBottom = true;
+  lastTop = 0;
+  clearInterval(timer.value);
+  chatting.value = false;
+  canStopIdx.value = null;
+  resetSession();
+};
+
+/** 送出一個問題(輸入框、「重試」都走這裡)。生成中不能送第二輪。 */
+const ask = (question: string) => {
+  const q = question.trim();
+  if (!q || chatting.value) return;
+  history.value.push(q);
+  chatting.value = true;
+  followBottom = true; // 剛送出的問題一定要看得到
+  nextTick(scrollToBottom);
+  startAutoScroll();
+};
+
+const chat = () => {
+  // 生成中輸入框仍可打字,但不能真的送出第二輪——同一個 session_id 一次
+  // 只能跑一個 LangGraph thread,打好的字不會被清掉,等這輪結束就能正常送出。
+  if (chatting.value || !input.value.trim()) return;
+  const q = input.value;
+  input.value = "";
+  ask(q);
+};
+
+// 關閉現場的答案旁邊的「改用查現場重新查詢」:打開開關、把同一個問題再問一次
+const requeryLive = (question: string) => {
+  if (chatting.value) return;
+  liveOn.value = true;
+  ask(question);
+};
+
+const finishChat = () => {
+  stopAutoScroll();
+  chatting.value = false;
+};
+
+const finishErrorChat = () => {
+  stopAutoScroll();
+  chatting.value = false;
+};
+
+onMounted(() => {
+  axios
+    .get(ASSISTANT_CONFIG_URL)
+    .then((res) => {
+      liveAvailable.value = res.data?.live_available !== false;
+    })
+    .catch(() => {
+      /* 舊後端沒有 /config:維持預設(可用) */
+    });
+});
+</script>
+
+<style scoped>
+/*
+ * 查詢過程的字級。一題要等一兩分鐘,這段時間主要看的就是這些字,14px 太小。
+ * 15px 不在 tokens.js 的固定字級裡,所以只在這一頁定義,不改全站設定。
+ */
+.assistant-page {
+  --progress-text: 15px;
+  --progress-note: var(--text-sm);
+}
+/* 捲軸兩側都留位置,訊息欄的中線才會和下面的輸入框一致 */
+.thread-scroll {
+  scrollbar-gutter: stable both-edges;
+}
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}
+.composer-area {
+  flex: none;
+  width: 100%;
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}
+/* ---- 還沒開始對話:淺藍標題帶 + 疊上來的輸入框,整組垂直置中 ---- */
+main.is-empty {
+  /* safe:視窗太矮時改從上面排起,標題才不會被切掉而捲不到 */
+  background-color: var(--color-gray-50);
+}
+/*
+ * 色帶從頂端延伸到輸入框上緣。剩下的高度由色帶和下方的空白平分,整組就在中間。
+ * 兩者都只長不縮,視窗太矮時不會有東西被擠掉,照樣捲得到。
+ */
+main.is-empty::after {
+  content: "";
+  flex: 1 0 0;
+}
+.assistant-hero {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: var(--space-8) var(--space-4) calc(var(--space-16) + var(--space-4));
+  background:
+    radial-gradient(
+      60% 90% at 90% 0%,
+      color-mix(in srgb, var(--color-primary-500) 16%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(to bottom, var(--color-primary-surface-strong), var(--color-gray-50));
+  color: var(--color-primary-text);
+  text-align: center;
+}
+.is-empty .composer-area {
+  max-width: 40rem;
+  margin-top: calc(-1 * var(--space-16));
+  padding-bottom: var(--space-8);
+}
+.empty-eyebrow {
+  color: var(--color-primary-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.empty-title {
+  margin-top: var(--space-2);
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-bold);
+  text-wrap: balance;
+}
+@media (min-width: 768px) {
+  .empty-title {
+    font-size: var(--text-4xl);
+  }
+}
+.examples {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
+}
+.example-chip {
+  font-size: var(--progress-text);
+  border-radius: var(--radius-full);
+  color: var(--color-primary-text);
+}
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4);
+  border: 1px solid var(--color-gray-600);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-gray-0);
+  box-shadow: var(--shadow-md);
+}
+/* 整張輸入卡片一起顯示焦點(輸入框本身沒有框線,焦點框畫在外層) */
+.composer:focus-within {
+  border-color: var(--color-primary-600);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.composer-input {
+  width: 100%;
+  min-height: var(--control-h);
+  border: 0;
+  background: transparent;
+  color: var(--color-gray-900);
+  font-size: var(--text-lg);
+}
+.composer-input:focus-visible {
+  outline: none;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .composer-input {
+    min-height: var(--control-h-touch);
+  }
+}
+.composer-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.composer-hint {
+  padding: var(--space-2) var(--space-1) 0;
+  color: var(--color-gray-600);
+  font-size: var(--text-xs);
+}
+.is-empty .composer-hint {
+  text-align: center;
+}
+/* 手機沒有實體 Enter 鍵,說明縮成一行 */
+.hint-narrow {
+  display: none;
+}
+@media (max-width: 639px) {
+  .hint-wide {
+    display: none;
+  }
+  .hint-narrow {
+    display: inline;
+  }
+}
+</style>
