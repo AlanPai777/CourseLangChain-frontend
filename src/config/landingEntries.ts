@@ -25,7 +25,7 @@ export const landingEntries: LandingEntry[] = [
     to: "/schedule",
     icon: "mingcute:calendar-2-line",
     title: "政大選課助理",
-    desc: "用說的找課、看課綱、排出不衝堂的課表,還能估算志願序要排第幾。",
+    desc: "用說的找課、看課綱、排出不衝堂的課表,也能整理選課志願序。",
     cta: "開始排課",
     badge: "",
     image: {
