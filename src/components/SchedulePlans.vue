@@ -113,13 +113,17 @@ const buttonLabel = (plan: SchedulePlan) => {
 const applyOne = async (plan: SchedulePlan) => {
   const before = scheduled.value.map((c) => c.course_id);
   applyingIndex.value = plan.index;
-  await applyPlan(
+  const ok = await applyPlan(
     plan.courses.map((c) => c.course_id),
     !keepExisting.value
   );
   applyingIndex.value = null;
   message.value = lastMessage.value;
-  toast(`已套用方案 ${plan.index}`, {
+  // 失敗不丟例外,原因寫在 message。課表完全沒變就不給「復原」;只套上一部分照實說。
+  const after = scheduled.value.map((c) => c.course_id);
+  const changed = after.length !== before.length || after.some((id, i) => id !== before[i]);
+  if (!changed) return;
+  toast(ok ? `已套用方案 ${plan.index}` : `方案 ${plan.index} 只套用了一部分`, {
     action: { label: "復原", run: () => applyPlan(before, true) },
   });
 };

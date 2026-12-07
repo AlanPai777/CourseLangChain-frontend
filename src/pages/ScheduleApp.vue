@@ -3,7 +3,7 @@
     <NavBar
       title="政大選課助理"
       :switch-to="{ to: '/assistant', label: '切換到 AI 助手' }"
-      new-chat-hint="開始新對話(會清空這次的對話、課表、成績單與 Moodle 連結)"
+      new-chat-hint="開始新對話(會清空這次的對話、成績單與 Moodle 連結;課表與志願序保留)"
       @delete="startNewChat"
     >
       <template #actions>
@@ -167,35 +167,40 @@ const timer = ref(0);
 // 用 "schedule" namespace:AI 助手是另一個後端,兩邊各自一條 thread。
 const { sessionId, resetSession } = useSession("schedule");
 const { open: openHelp } = useHelpGuide();
-const { courses, refresh: refreshSchedule, resetLocal: resetScheduleLocal } = useSchedule();
+const {
+  courses,
+  refresh: refreshSchedule,
+  reconcile: reconcileSchedule,
+  resetLocal: resetScheduleLocal,
+  lastMessage: scheduleMessage,
+  syncOnLoad: syncSchedule,
+  ensureRestored: ensureScheduleRestored,
+} = useSchedule();
 const { profile, resetLocal: resetProfileLocal } = useProfile();
-const { entries: preferenceEntries, resetLocal: resetPreferenceLocal } = usePreference();
+const { entries: preferenceEntries } = usePreference();
 const { status: moodle, logout: logoutMoodle, resetLocal: resetMoodleLocal } = useMoodle();
 const { confirm } = useConfirm();
 
 /**
  * 清空畫面時一併換掉 session,否則後端仍記得剛剛被清掉的那段對話。
- * 課表與成績單都掛在 session 上,換 id 等同全部重來,本地狀態也要跟著清。
- * 志願序清單是純前端的,但裡面的課來自課表與這段對話的候選課 —— 兩者都沒了,
- * 留著一份指向舊對話的志願序只會誤導。
+ * 成績單掛在 session 上,換 id 等於移除,本地狀態跟著清。
+ * 課表與志願序存在這台裝置的瀏覽器裡,不跟著對話走:換了 session 之後把保存的課表
+ * 套回新 session(要清掉它們請用課表面板的「清除我在這台裝置的資料」)。
  * Moodle 帳密同樣掛在 session 上,而且**必須在換 id 之前**登出 —— 換了 id 就再也
  * 叫不動舊 session 的登出,那組密碼會留在後端記憶體裡直到程序重啟。
  * 回答進行中也能按:清掉 history 會卸載 Chat、關掉串流(useChat 的 onUnmounted),
  * 但卸載時不會再呼叫 finishChat,所以這裡自己解鎖輸入框、停掉自動捲動。
  *
- * 這是破壞性操作而且沒辦法復原(後端的 session 換掉就回不去了),所以有東西會被清掉時先確認。
+ * 對話、成績單與 Moodle 連結清掉就沒辦法復原(後端的 session 換掉就回不去了),
+ * 所以有這些東西會被清掉時先確認。課表與志願序不受影響,不必為了它們確認。
  */
 const startNewChat = async () => {
   const hasSomething =
-    history.value.length > 0 ||
-    courses.value.length > 0 ||
-    preferenceEntries.value.length > 0 ||
-    profile.value.has_profile ||
-    moodle.value.connected;
+    history.value.length > 0 || profile.value.has_profile || moodle.value.connected;
   if (hasSomething) {
     const ok = await confirm({
       title: "開始新對話?",
-      body: "這次的對話、課表、志願序、成績單與 Moodle 連結都會清空,清空後無法復原。",
+      body: "這次的對話、成績單與 Moodle 連結會清空,清空後無法復原。課表與志願序會保留在這台裝置。",
       confirmText: "清空並開始",
       danger: true,
     });
@@ -209,17 +214,36 @@ const startNewChat = async () => {
   resetSession();
   resetScheduleLocal();
   resetProfileLocal();
-  resetPreferenceLocal();
   mobileTab.value = "chat";
+  // 新對話不清課表與志願序,按下去課表面板沒有變化,使用者可能以為助理不該再知道課表。講一次。
+  void syncSchedule().then(() => {
+    if (scheduleMessage.value) return; // 還原時已經有話要說(例如連不上後端)
+    if (courses.value.length || preferenceEntries.value.length) {
+      scheduleMessage.value =
+        "已開新對話。課表與志願序保留在這台裝置,助理看得到課表;要清掉請按課表面板最下方的「清除我在這台裝置的資料」。";
+    }
+  });
 };
 
+/** 送出前最多等這麼久讓課表套回後端;等不到就照常送出,助理只是看不到課表。 */
+const RESTORE_WAIT_MS = 5_000;
+
 /** 送出一個問題(輸入框、首頁範例、「重試」都走這裡)。 */
-const ask = (question: string) => {
+const ask = async (question: string) => {
   const q = question.trim();
   if (!q || chatting.value) return;
-  history.value.push(q);
   chatting.value = true;
   mobileTab.value = "chat";
+  // 後端重啟過的話 agent 會看到一張空課表;送出前先把這台裝置保存的套回去。
+  // 課表佇列裡若有請求卡住,不能讓提問一起卡住,最多等 RESTORE_WAIT_MS。
+  const session = sessionId.value;
+  await Promise.race([
+    ensureScheduleRestored().catch(() => undefined),
+    new Promise((resolve) => setTimeout(resolve, RESTORE_WAIT_MS)),
+  ]);
+  // 等待期間按了「新對話」:這個問題屬於上一段對話,不送
+  if (sessionId.value !== session) return;
+  history.value.push(q);
   startAutoScroll();
 };
 
@@ -242,10 +266,13 @@ const finishChat = (message: ChatMessage) => {
   console.log(message);
   clearInterval(timer.value);
   chatting.value = false;
-  // 助理可能在這輪用 my_schedule_tool 改過課表,拉一次最新狀態回來
-  refreshSchedule().catch(() => {
-    /* 面板自己會顯示載入失敗與重試 */
-  });
+  if (message.ended === "complete") {
+    // 助理可能在這輪用 my_schedule_tool 改過課表(包括清空),以後端為準寫回瀏覽器
+    refreshSchedule().catch(() => undefined);
+  } else {
+    // 連線中斷可能是後端重啟:新程序的空課表不能蓋掉保存的那份,先檢查、必要時套回
+    reconcileSchedule().catch(() => undefined);
+  }
 };
 
 const finishErrorChat = () => {

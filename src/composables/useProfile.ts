@@ -1,6 +1,7 @@
 import axios from "axios";
 import { ref } from "vue";
 import { useSession } from "./useSession";
+import { API_TIMEOUT_MS } from "./scheduleApi";
 
 /**
  * 成績單(可選)。使用者自 iNCCU 下載 JSON 後上傳,用於個人化排課。
@@ -68,6 +69,7 @@ export function useProfile() {
     try {
       await axios.delete("/api/profile", {
         params: { session_id: sessionId.value },
+        timeout: API_TIMEOUT_MS,
       });
     } finally {
       profile.value = { has_profile: false };

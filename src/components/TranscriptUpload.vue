@@ -66,8 +66,9 @@
     <p class="text-xs text-gray-600 border-t border-gray-200 pt-3">
       <Icon icon="mingcute:lock-line" class="h-4 w-4 inline align-text-bottom" aria-hidden="true" />
       我們<span class="font-medium">不會儲存</span>你的成績單。檔案只用來讀出「修過哪些課、還缺哪些學分」,
-      姓名、學號、聯絡方式、成績分數與排名一律不會被取用;資料只存在這次對話中,
-      關掉頁面就消失,你也可以隨時按上面的按鈕移除。
+      姓名、學號、聯絡方式、成績分數與排名一律不會被取用。成績單不會存在你的瀏覽器裡
+      (公用電腦也不會留下),讀出的摘要只留在這次的對話中:<span class="font-medium">關掉分頁、
+      開新對話或系統更新(後端重啟)後要重新上傳</span>,你也可以隨時按上面的按鈕移除。
     </p>
   </section>
 </template>

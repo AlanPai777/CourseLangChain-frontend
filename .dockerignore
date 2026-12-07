@@ -1,0 +1,8 @@
+# Keep the host's node_modules and build output out of the image: `COPY . .` would
+# otherwise overwrite the modules installed for linux with the host's.
+node_modules
+dist
+.git
+*.log
+.env
+.env.*

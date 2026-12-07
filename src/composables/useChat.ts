@@ -1,4 +1,5 @@
 import { computed, onUnmounted, ref } from "vue";
+import { validRequestId } from "../utils/requestId";
 
 export interface UseChatOptions {
   input: string;
@@ -95,6 +96,15 @@ export function useChat(options: UseChatOptions) {
   };
   const errorMessage = ref("");
   const errorDetail = ref("");
+  // 這次回答的 request id(選課助理後端 SSE 的 meta 事件,出錯時也會再帶一次),出錯時顯示;
+  // 維運用它在 log 找同一個請求。政大 AI 助手的後端不送,保持 null。
+  const requestId = ref<string | null>(null);
+  /**
+   * 這次串流怎麼結束的,隨 onFinish 一起交給呼叫端。
+   * 只有收到 SPECIAL_END_TOKEN 才算 complete;連線中斷(例如後端重啟)是 error,
+   * 使用者按停止是 stopped。選課助理據此決定課表要以後端為準,還是先檢查後端是否重啟過。
+   */
+  let ended: ChatEnd = "stopped";
   // 使用者按下停止(或連線斷了)而且完全沒有輸出。要有明確收尾,
   // 否則畫面停在 loading dots,看起來還在跑。
   const aborted = ref(false);
@@ -169,6 +179,7 @@ export function useChat(options: UseChatOptions) {
       input: options.input,
       output: output.value,
       time: new Date(),
+      ended,
     });
   };
 
@@ -189,6 +200,8 @@ export function useChat(options: UseChatOptions) {
           pushNote(payload.text);
         }
       } else if (payload.type === "meta") {
+        // 兩個後端都送 meta:選課助理只帶 request_id,政大 AI 助手帶查現場的狀態
+        if (validRequestId(payload.request_id)) requestId.value = payload.request_id;
         meta.value = { live: !!payload.live, liveAvailable: payload.live_available !== false, snapshotDate: payload.snapshot_date ?? "" };
       } else if (payload.type === "step") {
         applyStep(payload);
@@ -217,12 +230,16 @@ export function useChat(options: UseChatOptions) {
     if (payload.error) {
       outputError.value = true;
       errorMessage.value = payload.data ?? "助理處理這一題時出了問題。";
+      // 後端只送例外類別名稱,不送訊息原文
       errorDetail.value = String(payload.error);
+      if (validRequestId(payload.request_id)) requestId.value = payload.request_id;
       return;
     }
     const token = payload.data;
-    if (token === "SPECIAL_END_TOKEN") close();
-    else {
+    if (token === "SPECIAL_END_TOKEN") {
+      ended = "complete";
+      close();
+    } else {
       // 開始吐字 = 上一個工具跑完了,狀態句該退場
       statusText.value = "";
       slowNotice.value = ""; // 等待提示只在還沒有答案時有意義
@@ -237,6 +254,7 @@ export function useChat(options: UseChatOptions) {
   es.onmessage = (e) => handleMessage(e.data);
   es.onerror = (err) => {
     if (closed) return; // 正常關閉(SPECIAL_END_TOKEN/使用者按停止)後瀏覽器可能還會多送一次 error,略過
+    ended = "error";
     outputError.value = true;
     errorMessage.value = "連線中斷,無法取得回覆。";
     // EventSource 的錯誤事件不帶訊息(它是 Event 不是 Error),只能報事件型別。
@@ -270,6 +288,7 @@ export function useChat(options: UseChatOptions) {
     suggestions,
     errorMessage,
     errorDetail,
+    requestId,
     aborted,
     finished,
     startedAtText,

@@ -75,7 +75,7 @@ withDefaults(
     switchTo?: { to: string; label: string };
     /** 首頁、404 沒有對話,不顯示「新對話」 */
     showNewChat?: boolean;
-    /** 「新對話」的滑鼠提示:各頁清掉的東西不同(選課助理還會清課表、成績單、Moodle) */
+    /** 「新對話」的滑鼠提示:各頁清掉的東西不同(選課助理還會清成績單、Moodle;課表與志願序保留) */
     newChatHint?: string;
   }>(),
   {

@@ -1,4 +1,5 @@
 import { ref, Ref } from "vue";
+import { getStorage, safeGet, safeSet } from "../utils/safeStorage";
 
 /**
  * 對話 session 識別碼。
@@ -8,9 +9,12 @@ import { ref, Ref } from "vue";
  *
  * 存在 sessionStorage 而非 localStorage —— 分頁關掉就消失,
  * 與後端刻意採用的 in-memory checkpointer 語意一致(對話不長期留存)。
+ * 課表與志願序不靠它保存,見 utils/persisted。
  *
  * 依 namespace 分流:排課系統與政大 AI 助手是兩個不同後端(不同 LangGraph graph),
  * 共用同一個 session_id 會讓後端把兩邊的對話誤認成同一條 thread。
+ *
+ * 封鎖網站資料時連 sessionStorage 都會丟例外;那時 id 只活在記憶體,重新整理就換新的。
  */
 export type SessionNamespace = "schedule" | "assistant";
 
@@ -29,11 +33,12 @@ function storageKey(namespace: SessionNamespace): string {
 }
 
 function load(namespace: SessionNamespace): string {
+  const storage = getStorage("session");
   const key = storageKey(namespace);
-  const saved = sessionStorage.getItem(key);
+  const saved = safeGet(storage, key);
   if (saved) return saved;
   const id = newSessionId();
-  sessionStorage.setItem(key, id);
+  safeSet(storage, key, id);
   return id;
 }
 
@@ -55,7 +60,7 @@ export function useSession(namespace: SessionNamespace = "schedule") {
   /** 開一段新對話:換掉 id,後端那條 thread 的上下文就不再沿用。 */
   const resetSession = () => {
     const id = newSessionId();
-    sessionStorage.setItem(storageKey(namespace), id);
+    safeSet(getStorage("session"), storageKey(namespace), id);
     sessionId.value = id;
   };
 

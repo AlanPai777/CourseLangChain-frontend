@@ -82,6 +82,30 @@
         <span>{{ note }}</span>
       </p>
 
+      <!--
+        還原保存的課表時套不回去的課(停開、別的學期、後端資料暫時不對)。
+        不自動刪掉:換學期或後端載錯資料時,自動刪會讓整份課表無聲無息地消失。
+        留在這台裝置,由使用者決定再試或移除。
+      -->
+      <div v-if="held.length" class="ui-alert ui-alert-warning" role="alert">
+        <Icon icon="mingcute:warning-line" class="h-5 w-5" aria-hidden="true" />
+        <div class="flex flex-col gap-2">
+          <p>
+            這台裝置保存的課表有 {{ held.length }} 門課沒在課表裡,先保留在這台裝置。
+            <template v-if="otherTermNote">{{ otherTermNote }}</template>
+          </p>
+          <ul class="list-disc pl-5 text-sm">
+            <li v-for="c in held" :key="c.course_id">
+              {{ c.name || c.course_id }}<span v-if="c.reason" class="text-gray-600">:{{ c.reason }}</span>
+            </li>
+          </ul>
+          <div class="flex gap-2">
+            <button type="button" class="btn btn-sm" :disabled="loading" @click="retryHeld">再試一次</button>
+            <button type="button" class="btn btn-sm btn-ghost" @click="discardHeld">從這台裝置移除</button>
+          </div>
+        </div>
+      </div>
+
       <!-- 檢視切換:週課表 / 清單;志願序是另一件事,放在旁邊的獨立按鈕 -->
       <div class="flex items-center gap-2">
         <div class="tabs tabs-boxed grow" role="tablist" aria-label="課表檢視方式">
@@ -192,9 +216,17 @@
         </template>
       </template>
 
-      <p class="text-xs text-gray-600 border-t border-gray-200 pt-3">
-        加入的課若與現有課程衝堂、或是同一門課的另一個班,會自動替換掉舊的那幾門,並告訴你原因。
-      </p>
+      <div class="text-xs text-gray-600 border-t border-gray-200 pt-3 flex flex-col gap-1">
+        <p>加入的課若與現有課程衝堂、或是同一門課的另一個班,會自動替換掉舊的那幾門,並告訴你原因。</p>
+        <p v-if="persistAvailable">
+          課表與志願序存在這台裝置的瀏覽器裡,關掉分頁或系統更新後再打開都還在;
+          用公用電腦的話,離開前請按下面的按鈕清除。
+        </p>
+        <p v-else>
+          這個瀏覽器不允許網站保存資料(可能封鎖了網站資料),關掉分頁後課表與志願序就會消失。
+        </p>
+      </div>
+      <ClearLocalData />
     </div>
 
     <!-- 只在打開時掛載:裡面的選上機率會隨清單變動向後端查詢,關著的時候不必查 -->
@@ -207,6 +239,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { Icon } from "@iconify/vue";
 import WeekTimetable from "./WeekTimetable.vue";
 import PreferenceList from "./PreferenceList.vue";
+import ClearLocalData from "./ClearLocalData.vue";
 import { useCourseDetail } from "../composables/useCourseDetail";
 import { useSchedule, type ScheduleCourse } from "../composables/useSchedule";
 import { usePreference } from "../composables/usePreference";
@@ -246,15 +279,30 @@ const {
   totalCredits,
   loading,
   lastMessage,
+  held,
+  persistAvailable,
   terms,
   currentTerm,
   loadTerms,
-  refresh,
+  syncOnLoad,
   addCourse,
   applyPlan,
   removeCourse,
   clearSchedule,
+  retryHeld,
+  discardHeld,
 } = useSchedule();
+
+const termLabel = (t: string) => `${t.slice(0, 3)}-${t.slice(3)}`;
+/** 保留的課裡有別的學期的(課號前 4 碼是學期),換學期後最常見 */
+const otherTermNote = computed(() => {
+  const cur = currentTerm.value;
+  if (!cur) return "";
+  const others = [...new Set(held.value.map((c) => c.course_id.slice(0, 4)))].filter(
+    (t) => t !== cur
+  );
+  return others.length ? `其中有 ${others.map(termLabel).join("、")} 學期的課,目前系統是 ${termLabel(cur)}。` : "";
+});
 
 // 選單目前選到的學期。預設跟隨後端回報的「系統鎖定學期」;
 // currentTerm 是模組級共享狀態,元件重新掛載時可能已經有值,所以初值也要讀一次。
@@ -269,6 +317,8 @@ watch(newId, (v) => {
   if (id.length === 13 && terms.value.some((t) => t.value === id.slice(0, 4))) {
     term.value = id.slice(0, 4);
   }
+  // 使用者開始改代碼:上一次加課失敗的原因就退場(它同時是 lastMessage,不然會改顯示在面板說明)
+  if (serverError.value && lastMessage.value === serverError.value) lastMessage.value = "";
   serverError.value = "";
 });
 
@@ -276,7 +326,6 @@ watch(newId, (v) => {
 const idTouched = ref(false);
 const serverError = ref("");
 const adding = ref(false);
-const note = ref("");
 const formatError = computed(() => {
   if (!idTouched.value) return "";
   const v = newId.value.trim();
@@ -285,13 +334,17 @@ const formatError = computed(() => {
   return "";
 });
 const idError = computed(() => formatError.value || serverError.value);
+// 面板上的說明:加課結果、還原課表的狀況、開新對話的提醒都寫在 lastMessage(全域共享)。
+// 加課失敗的原因已經顯示在欄位下方,這裡不重複。
+const note = computed(() =>
+  lastMessage.value && lastMessage.value !== serverError.value ? lastMessage.value : ""
+);
 const onIdBlur = () => {
   if (newId.value.trim()) idTouched.value = true;
 };
 
 const submitAdd = async () => {
   idTouched.value = true;
-  note.value = "";
   if (formatError.value) return;
   adding.value = true;
   const ok = await addCourse(newId.value.trim(), term.value);
@@ -299,19 +352,22 @@ const submitAdd = async () => {
   if (ok) {
     newId.value = "";
     idTouched.value = false;
-    note.value = lastMessage.value;
   } else {
     serverError.value = lastMessage.value;
   }
 };
 
 // ── 移除與清空:先做,再給 4 秒「復原」(比每次都跳確認框更不打斷) ──
+// 課表的動作失敗不丟例外,而是把原因寫在 lastMessage(見 scheduleStore);以「課還在不在」判斷成敗。
+const failWith = (fallback: string) => {
+  toast(lastMessage.value || fallback, { tone: "danger" });
+  lastMessage.value = ""; // 已經用 Toast 講了,面板上不再重複一次
+};
+
 const removeWithUndo = async (c: ScheduleCourse) => {
-  note.value = "";
-  try {
-    await removeCourse(c.course_id);
-  } catch {
-    toast("移除失敗,請稍後再試", { tone: "danger" });
+  await removeCourse(c.course_id);
+  if (courses.value.some((x) => x.course_id === c.course_id)) {
+    failWith("移除失敗,請稍後再試");
     return;
   }
   toast(`已從課表移除「${c.name}」`, {
@@ -321,12 +377,10 @@ const removeWithUndo = async (c: ScheduleCourse) => {
 };
 
 const clearWithUndo = async () => {
-  note.value = "";
   const ids = courses.value.map((c) => c.course_id);
-  try {
-    await clearSchedule();
-  } catch {
-    toast("清空失敗,請稍後再試", { tone: "danger" });
+  await clearSchedule();
+  if (courses.value.length) {
+    failWith("清空失敗,請稍後再試");
     return;
   }
   toast(`已清空課表(${ids.length} 門課)`, {
@@ -336,18 +390,20 @@ const clearWithUndo = async () => {
 };
 
 // ── 第一次載入:學期選單 + 目前課表 ──
+// 新分頁、重新整理、後端重啟後,syncOnLoad 會把這台裝置保存的課表套回後端。
+// 它失敗時不丟例外(原因寫在 lastMessage);學期也載不到、課表又是空的,才當作「載入失敗」給重試。
 const initialLoading = ref(true);
 const loadError = ref(false);
 const load = async () => {
   initialLoading.value = true;
   loadError.value = false;
-  try {
-    await Promise.all([loadTerms(), refresh()]);
-  } catch {
-    loadError.value = true;
-  } finally {
-    initialLoading.value = false;
-  }
+  const termsOk = await loadTerms().then(
+    () => true,
+    () => false
+  );
+  await syncOnLoad();
+  loadError.value = !termsOk && !courses.value.length;
+  initialLoading.value = false;
 };
 
 onMounted(load);

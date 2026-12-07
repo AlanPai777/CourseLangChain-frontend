@@ -65,6 +65,12 @@
                   重試這一題
                 </button>
               </div>
+              <p v-if="requestId" class="text-xs text-gray-600">
+                錯誤編號 <code>{{ shortRequestId(requestId) }}</code>(回報問題時請附上)
+                <button type="button" class="btn btn-ghost btn-xs" @click="copyRequestId">
+                  {{ copied ? "已複製" : "複製" }}
+                </button>
+              </p>
               <details v-if="errorDetail">
                 <summary class="cursor-pointer text-xs text-gray-600">回報問題用的詳細資訊</summary>
                 <pre class="mt-1 text-xs whitespace-pre-wrap break-all text-gray-600">{{ errorDetail }}</pre>
@@ -90,7 +96,9 @@ import VueMarkdown from "vue-markdown-render";
 import type MarkdownIt from "markdown-it";
 import CourseCandidates from "./CourseCandidates.vue";
 import SchedulePlans from "./SchedulePlans.vue";
+import { ref } from "vue";
 import { useChat } from "../composables/useChat";
+import { shortRequestId } from "../utils/requestId";
 
 const props = defineProps<{
   input: string;
@@ -116,6 +124,7 @@ const {
   plans,
   errorMessage,
   errorDetail,
+  requestId,
   aborted,
   finished,
   startedAtText,
@@ -128,6 +137,18 @@ const {
   onFinish: (message) => emits("finish", message),
   onError: () => emits("error"),
 });
+
+// 出錯時顯示的錯誤編號:按一下複製,回報問題時貼上;維運用它在 log 找同一個請求
+const copied = ref(false);
+async function copyRequestId() {
+  if (!requestId.value) return;
+  try {
+    await navigator.clipboard.writeText(requestId.value);
+    copied.value = true;
+  } catch {
+    copied.value = false; // 沒有剪貼簿權限時,畫面上的短編號仍可手抄
+  }
+}
 </script>
 
 <style scoped>
