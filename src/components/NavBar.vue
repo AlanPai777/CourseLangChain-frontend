@@ -1,13 +1,13 @@
 <template>
   <header class="app-header">
     <nav class="app-header-inner" aria-label="主要導覽">
-      <!-- Logo 在左上、連回首頁(Jakob's law:大家都這樣用) -->
-      <router-link to="/" class="brand" :aria-label="`${title},回首頁`">
+      <!-- Logo 在左上、連回首頁(Jakob's law:大家都這樣用);在子網域上連回主網域 -->
+      <SiteLink :to="site.links.home" class="brand" :aria-label="`${title},回首頁`">
         <span class="brand-mark" aria-hidden="true">
           <Icon :icon="icon" class="h-5 w-5" />
         </span>
         <span class="brand-name">{{ title }}</span>
-      </router-link>
+      </SiteLink>
 
       <div class="grow" />
 
@@ -23,10 +23,10 @@
         :class="{ 'is-open': menuOpen }"
         @click="onMenuClick"
       >
-        <router-link v-if="switchTo" :to="switchTo.to" class="btn btn-ghost">
+        <SiteLink v-if="switchTo" :to="switchTo.to" class="btn btn-ghost">
           <Icon icon="mingcute:transfer-line" class="h-5 w-5" aria-hidden="true" />
           {{ switchTo.label }}
-        </router-link>
+        </SiteLink>
         <slot name="actions" />
         <div class="nav-theme" data-keep-menu>
           <span class="nav-theme-label">外觀</span>
@@ -67,11 +67,14 @@ import { useRoute } from "vue-router";
 import { onClickOutside } from "@vueuse/core";
 import { Icon } from "@iconify/vue";
 import ThemeSwitch from "./ThemeSwitch.vue";
+import SiteLink from "./SiteLink.vue";
+import { site } from "../site";
 
 withDefaults(
   defineProps<{
     title?: string;
     icon?: string;
+    /** to 用 site.links 的值:子網域之間是完整網址,同一個網址底下是路徑 */
     switchTo?: { to: string; label: string };
     /** 首頁、404 沒有對話,不顯示「新對話」 */
     showNewChat?: boolean;

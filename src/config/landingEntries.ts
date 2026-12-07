@@ -6,7 +6,11 @@
  * 建議比例 16:10(例如 1600×1000)、PNG / JPG / WebP;截圖或照片都可以,超出比例的部分會被裁掉。
  */
 export interface LandingEntry {
-  to: string;
+  /**
+   * 卡片連到哪一個助理。實際網址看部署:有子網域時是 https://course.<主網域>/ 之類,
+   * 本機與沒有子網域時是 /schedule、/assistant(見 utils/siteArea 的 links)。
+   */
+  link: "schedule" | "assistant";
   icon: string;
   title: string;
   desc: string;
@@ -22,7 +26,7 @@ export interface LandingEntry {
 
 export const landingEntries: LandingEntry[] = [
   {
-    to: "/schedule",
+    link: "schedule",
     icon: "mingcute:calendar-2-line",
     title: "政大選課助理",
     desc: "用說的找課、看課綱、排出不衝堂的課表,也能整理選課志願序。",
@@ -34,7 +38,7 @@ export const landingEntries: LandingEntry[] = [
     },
   },
   {
-    to: "/assistant",
+    link: "assistant",
     icon: "mingcute:chat-3-line",
     title: "政大 AI 助手",
     desc: "校園生活與各處室規定的問答,不需要先建課表,直接問就好。",
