@@ -54,8 +54,9 @@
               id="course-id"
               v-model="newId"
               type="text"
-              inputmode="numeric"
               autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
               enterkeyhint="done"
               class="input w-full"
               :aria-invalid="!!idError"
@@ -244,6 +245,7 @@ import { useCourseDetail } from "../composables/useCourseDetail";
 import { useSchedule, type ScheduleCourse } from "../composables/useSchedule";
 import { usePreference } from "../composables/usePreference";
 import { useToast } from "../composables/useToast";
+import { cleanCourseCode, isCourseCode } from "../utils/courseCode";
 
 const emits = defineEmits<{
   /** 空狀態的「請助理幫我排課」:把範例問題交給頁面放進輸入框 */
@@ -328,9 +330,10 @@ const serverError = ref("");
 const adding = ref(false);
 const formatError = computed(() => {
   if (!idTouched.value) return "";
-  const v = newId.value.trim();
+  const v = cleanCourseCode(newId.value);
   if (!v) return "請先輸入課程代碼";
-  if (!/^(\d{9}|\d{13})$/.test(v)) return "課程代碼是 9 或 13 碼數字,例如 703025001";
+  // 與後端同一套規則:科目代號可能含英文字母(例如 044M01001)
+  if (!isCourseCode(v)) return "課程代碼是 9 碼科目代號,或 13 碼(學期加科目代號),例如 703025001";
   return "";
 });
 const idError = computed(() => formatError.value || serverError.value);
@@ -347,7 +350,7 @@ const submitAdd = async () => {
   idTouched.value = true;
   if (formatError.value) return;
   adding.value = true;
-  const ok = await addCourse(newId.value.trim(), term.value);
+  const ok = await addCourse(cleanCourseCode(newId.value), term.value);
   adding.value = false;
   if (ok) {
     newId.value = "";
