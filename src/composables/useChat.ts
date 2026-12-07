@@ -59,6 +59,8 @@ export function useChat(options: UseChatOptions) {
   const slowNotice = ref("");
   // 答完之後後端建議的下一個問題(只有政大 AI 助手問近期公告時會送)
   const suggestions = ref<string[]>([]);
+  // 選課助理後端的 validation 事件:答案經課程資料核對後被更正或換掉時的說明(通過時不送)
+  const validationNote = ref("");
   let seq = 0;
   const nextId = () => `n${++seq}`;
 
@@ -215,6 +217,10 @@ export function useChat(options: UseChatOptions) {
         })) };
       } else if (payload.type === "suggestions") {
         suggestions.value = (payload.items ?? []).filter((q: unknown): q is string => typeof q === "string" && q.length > 0);
+      } else if (payload.type === "validation") {
+        // 選課助理後端核對課號與課程屬性後,更正或換掉了答案(送來的文字已經是更正後的版本)。
+        // message 是後端寫好、可以直接顯示的一句話;不是字串就不顯示。
+        if (typeof payload.message === "string") validationNote.value = payload.message;
       } else if (payload.type === "slow") {
         slowNotice.value = payload.text ?? "";
       } else if (payload.type === "reset") {
@@ -286,6 +292,7 @@ export function useChat(options: UseChatOptions) {
     sources,
     slowNotice,
     suggestions,
+    validationNote,
     errorMessage,
     errorDetail,
     requestId,
