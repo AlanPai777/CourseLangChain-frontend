@@ -2,7 +2,7 @@
   <div class="h-full flex flex-col">
     <NavBar
       title="政大選課助理"
-      :switch-to="{ to: '/assistant', label: '切換到 AI 助手' }"
+      :switch-to="assistantState === 'online' ? { to: '/assistant', label: '切換到 AI 助手' } : undefined"
       new-chat-hint="開始新對話(會清空這次的對話、成績單與 Moodle 連結;課表與志願序保留)"
       @delete="startNewChat"
     >
@@ -111,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref } from "vue";
+import { nextTick, onActivated, ref } from "vue";
 import Chat from "../components/Chat.vue";
 import NavBar from "../components/NavBar.vue";
 import MoodleLogin from "../components/MoodleLogin.vue";
@@ -127,6 +127,7 @@ import { useMoodle } from "../composables/useMoodle";
 import { usePreference } from "../composables/usePreference";
 import { useHelpGuide } from "../composables/useHelpGuide";
 import { useConfirm } from "../composables/useConfirm";
+import { useAssistantAvailability } from "../composables/useAssistantAvailability";
 
 const scrollTarget = ref<HTMLDivElement | null>(null);
 const scrollBox = ref<HTMLDivElement | null>(null);
@@ -180,6 +181,13 @@ const { profile, resetLocal: resetProfileLocal } = useProfile();
 const { entries: preferenceEntries } = usePreference();
 const { status: moodle, logout: logoutMoodle, resetLocal: resetMoodleLocal } = useMoodle();
 const { confirm } = useConfirm();
+
+// 導覽列的「切換到 AI 助手」只在那邊的後端上線時顯示,跟首頁的入口卡片一致。
+// KeepAlive 下第一次顯示與之後每次切回來都會觸發;已經確認上線就不再問。
+const { state: assistantState, ensureChecked: ensureAssistantChecked } = useAssistantAvailability();
+onActivated(() => {
+  void ensureAssistantChecked();
+});
 
 /**
  * 清空畫面時一併換掉 session,否則後端仍記得剛剛被清掉的那段對話。
