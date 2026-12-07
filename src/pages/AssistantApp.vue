@@ -152,6 +152,7 @@ import { useSession } from "../composables/useSession";
 import { useAssistantPrefs } from "../composables/useAssistantPrefs";
 import { useConfirm } from "../composables/useConfirm";
 import { useAssistantAvailability } from "../composables/useAssistantAvailability";
+import { questionToSend } from "../utils/questionToSend";
 
 const scrollBox = ref<HTMLDivElement | null>(null);
 
@@ -309,23 +310,22 @@ const startNewChat = async () => {
 };
 
 /** 送出一個問題(輸入框、「重試」都走這裡)。生成中不能送第二輪。 */
-const ask = (question: string) => {
-  const q = question.trim();
-  if (!q || chatting.value || !canAsk.value) return;
+/** 回傳有沒有真的送出:沒送出時(服務確認中、未上線、上一題還在回答)呼叫端不能清掉使用者打的字。 */
+const ask = (question: string): boolean => {
+  const q = questionToSend(question, { chatting: chatting.value, online: canAsk.value });
+  if (q === null) return false;
   history.value.push(q);
   chatting.value = true;
   followBottom = true; // 剛送出的問題一定要看得到
   nextTick(scrollToBottom);
   startAutoScroll();
+  return true;
 };
 
 const chat = () => {
   // 生成中輸入框仍可打字,但不能真的送出第二輪——同一個 session_id 一次
-  // 只能跑一個 LangGraph thread,打好的字不會被清掉,等這輪結束就能正常送出。
-  if (chatting.value || !input.value.trim()) return;
-  const q = input.value;
-  input.value = "";
-  ask(q);
+  // 只能跑一個 LangGraph thread。確定送出了才清空輸入框,打好的字等這輪結束就能送。
+  if (ask(input.value)) input.value = "";
 };
 
 // 關閉現場的答案旁邊的「改用查現場重新查詢」:打開開關、把同一個問題再問一次
