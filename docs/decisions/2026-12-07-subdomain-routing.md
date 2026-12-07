@@ -18,9 +18,11 @@
 
 | 主機名稱 | `/` | 舊路徑 |
 |---|---|---|
-| `<base>`、localhost、IP | 首頁 | `/schedule`、`/assistant` 照舊 |
+| `<base>`、`www.<base>`、localhost、IP | 首頁 | `/schedule`、`/assistant` 照舊 |
 | `course.<base>` | 選課助理 | `/schedule` 導到 `/`；`/assistant` 換到 `docs.<base>` |
 | `docs.<base>` | AI 助手 | `/assistant` 導到 `/`；`/schedule` 換到 `course.<base>` |
+
+從 `www.<base>` 進來時，子網域連結先拿掉 `www.`（2026/12/08 補）。
 
 子網域頁面的 logo 與回首頁連結連回主網域，兩個助理之間的切換連到對方子網域。
 
