@@ -271,7 +271,6 @@ const suggestQuestion = async (question: string) => {
 };
 
 const finishChat = (message: ChatMessage) => {
-  console.log(message);
   clearInterval(timer.value);
   chatting.value = false;
   if (message.ended === "complete") {
