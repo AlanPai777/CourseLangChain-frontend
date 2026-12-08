@@ -15,7 +15,7 @@
       <div class="flex flex-col gap-4">
         <template v-if="!status.connected">
           <p class="text-gray-600">
-            用你的 iNCCU 帳號(學號 + 入口網站密碼)連結,就能問「我這週有哪些作業還沒交」「這門課我拿幾分」。
+            用你的 iNCCU 帳號（學號 + 入口網站密碼）連結，就能問「我這週有哪些作業還沒交」「這門課我拿幾分」。
           </p>
 
           <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
@@ -56,7 +56,7 @@
                 <span>{{ passwordError }}</span>
               </p>
               <p id="moodle-lock-hint" class="field-hint">
-                密碼連續打錯 5 次,學校會鎖住帳號 15 分鐘;這裡錯 3 次就會先擋下來。
+                密碼連續打錯 5 次，學校會鎖住帳號 15 分鐘；這裡錯 3 次就會先擋下來。
               </p>
             </div>
 
@@ -75,7 +75,7 @@
         <template v-else>
           <p class="ui-alert ui-alert-success" role="status">
             <Icon icon="mingcute:check-circle-line" class="h-5 w-5" aria-hidden="true" />
-            <span>已連結:<span class="font-mono">{{ status.username }}</span></span>
+            <span>已連結：<span class="font-mono">{{ status.username }}</span></span>
           </p>
           <p v-if="status.message" class="text-gray-600">{{ status.message }}</p>
           <div>
@@ -89,9 +89,9 @@
         <!-- 隱私聲明:連結前後都顯示 -->
         <p class="text-xs text-gray-600 border-t border-gray-200 pt-3">
           <Icon icon="mingcute:lock-line" class="h-4 w-4 inline align-text-bottom" aria-hidden="true" />
-          密碼<span class="font-medium">不會存在這台瀏覽器</span>,也不會寫進資料庫或紀錄檔。
-          它只留在這段對話的伺服器記憶體裡,用來替你登入 Moodle 查資料;按「中斷連結」、
-          開新對話或伺服器重啟就消失。助理看不到你的密碼,也不該要求你在對話裡輸入密碼。
+          密碼<span class="font-medium">不會存在這台瀏覽器</span>，也不會寫進資料庫或紀錄檔。
+          它只留在這段對話的伺服器記憶體裡，用來替你登入 Moodle 查資料；按「中斷連結」、
+          開新對話或伺服器重啟就消失。助理看不到你的密碼，也不該要求你在對話裡輸入密碼。
         </p>
       </div>
     </AppModal>
@@ -119,7 +119,7 @@ const usernameError = computed(() => {
   if (!usernameTouched.value) return "";
   const v = username.value.trim();
   if (!v) return "請輸入學號";
-  if (!/^\d{9}$/.test(v)) return "學號應為 9 位數字,例如 110703001";
+  if (!/^\d{9}$/.test(v)) return "學號應為 9 位數字，例如 110703001";
   return "";
 });
 const passwordError = computed(() =>
@@ -139,7 +139,7 @@ const submit = async () => {
     username.value = "";
     usernameTouched.value = false;
     isOpen.value = false;
-    toast("已連結 Moodle,現在可以問作業和成績了");
+    toast("已連結 Moodle，現在可以問作業和成績了");
   }
 };
 

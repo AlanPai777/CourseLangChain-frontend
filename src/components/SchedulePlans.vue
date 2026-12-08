@@ -1,7 +1,7 @@
 <template>
   <section class="mt-4 flex flex-col gap-3" aria-label="推薦課表">
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <p class="text-sm text-gray-600 grow">推薦課表,可以直接套用到「我的課表」:</p>
+      <p class="text-sm text-gray-600 grow">推薦課表，可以直接套用到「我的課表」：</p>
       <label class="keep-toggle">
         <input v-model="keepExisting" type="checkbox" class="checkbox checkbox-primary checkbox-sm" />
         <span class="text-sm">保留現有課程</span>
@@ -22,7 +22,7 @@
             <button
               type="button"
               class="truncate grow text-left text-primary-text hover:underline underline-offset-2"
-              :title="`${c.name}(看課程大綱)`"
+              :title="`${c.name}（看課程大綱）`"
               @click="openDetail(c.course_id)"
             >
               {{ c.name }}

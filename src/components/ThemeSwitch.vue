@@ -29,9 +29,9 @@ const { mode } = useTheme();
 const buttons = ref<HTMLButtonElement[]>([]);
 
 const OPTIONS: { value: ThemeMode; label: string; icon: string }[] = [
-  { value: "system", label: "外觀:跟隨系統", icon: "mingcute:computer-line" },
-  { value: "light", label: "外觀:淺色", icon: "mingcute:sun-line" },
-  { value: "dark", label: "外觀:深色", icon: "mingcute:moon-line" },
+  { value: "system", label: "外觀：跟隨系統", icon: "mingcute:computer-line" },
+  { value: "light", label: "外觀：淺色", icon: "mingcute:sun-line" },
+  { value: "dark", label: "外觀：深色", icon: "mingcute:moon-line" },
 ];
 
 const onKey = (e: KeyboardEvent) => {

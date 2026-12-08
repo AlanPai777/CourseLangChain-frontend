@@ -2,7 +2,7 @@
   <header class="app-header">
     <nav class="app-header-inner" aria-label="主要導覽">
       <!-- Logo 在左上、連回首頁(Jakob's law:大家都這樣用);在子網域上連回主網域 -->
-      <SiteLink :to="site.links.home" class="brand" :aria-label="`${title},回首頁`">
+      <SiteLink :to="site.links.home" class="brand" :aria-label="`${title}，回首頁`">
         <span class="brand-mark" aria-hidden="true">
           <Icon :icon="icon" class="h-5 w-5" />
         </span>

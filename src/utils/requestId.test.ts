@@ -37,12 +37,12 @@ check(requestIdFromHeaders(undefined) === null, "沒有 headers 物件");
 
 console.log("[顯示]");
 check(shortRequestId(ID) === "01234567", "前 8 碼");
-check(withErrorId("查詢失敗", ID) === "查詢失敗(錯誤編號 01234567)", "接在訊息後面");
+check(withErrorId("查詢失敗", ID) === "查詢失敗（錯誤編號 01234567）", "接在訊息後面");
 check(withErrorId("查詢失敗", null) === "查詢失敗", "沒有編號就不變");
 
 console.log("[攔截器]");
 const e500 = annotateError({ response: { status: 503, headers: { "x-request-id": ID }, data: { detail: "課程資料庫暫時無法查詢" } } });
-check(detailOf(e500) === "課程資料庫暫時無法查詢(錯誤編號 01234567)", "5xx 的 detail 加上編號");
+check(detailOf(e500) === "課程資料庫暫時無法查詢（錯誤編號 01234567）", "5xx 的 detail 加上編號");
 check(e500.requestId === ID, "error 物件帶完整編號");
 const e502 = annotateError({ response: { status: 502, headers: { "x-request-id": ID }, data: "<html>Bad Gateway</html>" } });
 check(detailOf(e502).includes("01234567"), "nginx 的 HTML 錯誤頁補上 detail");

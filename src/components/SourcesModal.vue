@@ -20,7 +20,7 @@
           <ul v-if="isOpen(groupKey(g), gi)" class="sm-items">
             <li v-for="it in g.items" :key="it.url + it.title" class="sm-item">
               <a v-if="it.url" :href="it.url" target="_blank" rel="noopener noreferrer" class="sm-link">
-                {{ it.title }}<span class="sr-only">(另開新分頁)</span>
+                {{ it.title }}<span class="sr-only">（另開新分頁）</span>
               </a>
               <span v-else class="sm-plain">{{ it.title }}</span>
               <StateChip :state="it.state" :label="it.label" />
@@ -60,8 +60,8 @@ const toggle = (key: string, index: number) => {
 
 const note = computed(() =>
   props.sources.live
-    ? "每筆來源都標示最近一次與官網核對的時間。這是本題讀過的頁面,不一定每一頁都用在答案裡。"
-    : `這題關閉了「查現場」,答案來自資料庫(${dateText(props.sources.snapshotDate)}更新)。`
+    ? "每筆來源都標示最近一次與官網核對的時間。這是本題讀過的頁面，不一定每一頁都用在答案裡。"
+    : `這題關閉了「查現場」，答案來自資料庫（${dateText(props.sources.snapshotDate)}更新）。`
 );
 </script>
 

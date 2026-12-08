@@ -53,7 +53,7 @@
       <p class="font-medium mb-1">時間未定或彈性時間</p>
       <ul class="flex flex-col gap-1 text-gray-600">
         <li v-for="c in layout.undated" :key="c.course_id" class="truncate">
-          ・{{ c.name }}({{ c.credits }} 學分)
+          ・{{ c.name }}（{{ c.credits }} 學分）
         </li>
       </ul>
     </div>

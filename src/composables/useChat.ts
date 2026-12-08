@@ -262,9 +262,9 @@ export function useChat(options: UseChatOptions) {
     if (closed) return; // 正常關閉(SPECIAL_END_TOKEN/使用者按停止)後瀏覽器可能還會多送一次 error,略過
     ended = "error";
     outputError.value = true;
-    errorMessage.value = "連線中斷,無法取得回覆。";
+    errorMessage.value = "連線中斷，無法取得回覆。";
     // EventSource 的錯誤事件不帶訊息(它是 Event 不是 Error),只能報事件型別。
-    errorDetail.value = `EventSource 事件:${(err as Event).type}`;
+    errorDetail.value = `EventSource 事件：${(err as Event).type}`;
     options.onError?.();
     close();
   };

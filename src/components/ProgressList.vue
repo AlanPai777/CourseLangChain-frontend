@@ -27,7 +27,7 @@
               <span class="pl-time">{{ r.time }}</span>
               <template v-if="r.url">
                 <Icon icon="mingcute:arrow-right-up-line" class="pl-open" aria-hidden="true" />
-                <span class="sr-only">(另開新分頁)</span>
+                <span class="sr-only">（另開新分頁）</span>
               </template>
             </component>
             <p v-if="r.tlsUnverified" class="pl-small">系統讀取這個網站時沒有驗證憑證。</p>

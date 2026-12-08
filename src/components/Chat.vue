@@ -46,7 +46,7 @@
           </div>
           <VueMarkdown v-else-if="output.length" :source="output" :plugins="markdownPlugins" class="answer-markdown" />
           <p v-else-if="!errorMessage && !candidates.length && !plans.length" class="text-gray-600">
-            這一題沒有產生回答,可以換個問法再試一次。
+            這一題沒有產生回答，可以換個問法再試一次。
           </p>
           <!--
             後端核對課程資料後更正或換掉了答案(validation 事件):上面的文字已經是更正後的版本,這裡說一聲。
@@ -66,7 +66,7 @@
           <div v-if="errorMessage" class="ui-alert ui-alert-danger mt-3" role="alert">
             <Icon icon="mingcute:warning-line" class="h-5 w-5" aria-hidden="true" />
             <div class="grow min-w-0 flex flex-col gap-2">
-              <p>{{ errorMessage }}可以再試一次,或換個問法。</p>
+              <p>{{ errorMessage }}可以再試一次，或換個問法。</p>
               <div>
                 <button type="button" class="btn btn-sm" @click="emits('retry', input)">
                   <Icon icon="mingcute:refresh-2-line" class="h-4 w-4" aria-hidden="true" />
@@ -74,7 +74,7 @@
                 </button>
               </div>
               <p v-if="requestId" class="text-xs text-gray-600">
-                錯誤編號 <code>{{ shortRequestId(requestId) }}</code>(回報問題時請附上)
+                錯誤編號 <code>{{ shortRequestId(requestId) }}</code>（回報問題時請附上）
                 <button type="button" class="btn btn-ghost btn-xs" @click="copyRequestId">
                   {{ copied ? "已複製" : "複製" }}
                 </button>

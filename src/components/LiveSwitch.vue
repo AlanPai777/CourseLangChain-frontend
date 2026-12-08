@@ -6,7 +6,7 @@
     :class="{ 'is-on': modelValue && !disabled }"
     :aria-checked="modelValue && !disabled"
     :disabled="disabled"
-    :title="disabled ? '管理者目前關閉了「查現場」,答案會直接用資料庫的內容' : '開啟時,回答前會先到官網核對資料(比較慢,但比較新)'"
+    :title="disabled ? '管理者目前關閉了「查現場」，答案會直接用資料庫的內容' : '開啟時，回答前會先到官網核對資料（比較慢，但比較新）'"
     @click="emit('update:modelValue', !modelValue)"
   >
     <span class="track" aria-hidden="true"><span class="knob" /></span>

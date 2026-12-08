@@ -127,11 +127,11 @@ export function createScheduleStore({ api, storage, currentTerm }: ScheduleStore
    */
   function reasonFor(id: string, data: ResultLike, fallback?: string): string {
     const why = data.removed_reasons?.[id];
-    if (why === "same_name") return "與課表中的某門課同名(同一門課的另一班)";
+    if (why === "same_name") return "與課表中的某門課同名（同一門課的另一班）";
     if (why === "conflict") return "與課表中的某門課衝堂";
     const failed = data.failed?.find((f) => f.course_id === id)?.error;
     if (failed) return failed;
-    return fallback ?? "後端回傳的課表裡沒有這門課,原因不明";
+    return fallback ?? "後端回傳的課表裡沒有這門課，原因不明";
   }
 
   /**
@@ -180,7 +180,7 @@ export function createScheduleStore({ api, storage, currentTerm }: ScheduleStore
     }
   }
 
-  const RESTORE_FAILED_MESSAGE = "保存的課表還沒套回後端(系統可能剛更新),請稍後再試";
+  const RESTORE_FAILED_MESSAGE = "保存的課表還沒套回後端（系統可能剛更新），請稍後再試";
 
   /**
    * 對話異常結束、或套回曾經失敗之後:後端是空的而瀏覽器有課就套回,不拿空課表蓋掉保存的那份;
@@ -199,7 +199,7 @@ export function createScheduleStore({ api, storage, currentTerm }: ScheduleStore
       } else {
         setState(data);
         if (wasPending && saved?.courses.length) {
-          holdMissing(saved.courses, data, live, "系統更新後沒能套回課表,期間課表又被改過,這門課先保留");
+          holdMissing(saved.courses, data, live, "系統更新後沒能套回課表，期間課表又被改過，這門課先保留");
         }
         persist(live);
       }
@@ -234,7 +234,7 @@ export function createScheduleStore({ api, storage, currentTerm }: ScheduleStore
           await restoreSaved(saved, live);
         }
       } catch (err) {
-        lastMessage.value = errorDetail(err, "暫時連不上後端,課表稍後再載入");
+        lastMessage.value = errorDetail(err, "暫時連不上後端，課表稍後再載入");
         // 沒能對齊;在確認之前,後端的空課表不能寫回瀏覽器
         if (persistAvailable.value && loadSchedule(storage)?.courses.length) restorePending = true;
       }
@@ -297,16 +297,16 @@ export function createScheduleStore({ api, storage, currentTerm }: ScheduleStore
           const names = removed
             .map((c) => {
               const why = reasons[c.course_id] === "same_name" ? "同一門課的另一班" : "衝堂";
-              return `${c.name}(${c.time},${why})`;
+              return `${c.name}（${c.time}，${why}）`;
             })
             .join("、");
-          lastMessage.value = `已加入 ${data.added.name},已移除:${names}`;
+          lastMessage.value = `已加入 ${data.added.name}，已移除：${names}`;
         } else {
           lastMessage.value = `已加入 ${data.added.name}`;
         }
         return true;
       } catch (err) {
-        lastMessage.value = errorDetail(err, "加入失敗,請確認課程代碼");
+        lastMessage.value = errorDetail(err, "加入失敗，請確認課程代碼");
         return false;
       }
     });
@@ -332,11 +332,11 @@ export function createScheduleStore({ api, storage, currentTerm }: ScheduleStore
         const removed = data.removed ?? [];
         const failed = data.failed ?? [];
         if (removed.length) parts.push(`替換掉原本的 ${removed.map((c) => c.name).join("、")}`);
-        if (failed.length) parts.push(`${failed.length} 門沒能加入(${failed[0].error})`);
-        lastMessage.value = parts.join(",");
+        if (failed.length) parts.push(`${failed.length} 門沒能加入（${failed[0].error}）`);
+        lastMessage.value = parts.join("，");
         return failed.length === 0;
       } catch (err) {
-        lastMessage.value = errorDetail(err, "套用失敗,請稍後再試");
+        lastMessage.value = errorDetail(err, "套用失敗，請稍後再試");
         return false;
       }
     });
@@ -352,7 +352,7 @@ export function createScheduleStore({ api, storage, currentTerm }: ScheduleStore
         persist(live);
         lastMessage.value = "";
       } catch (err) {
-        lastMessage.value = errorDetail(err, "移除失敗,請稍後再試");
+        lastMessage.value = errorDetail(err, "移除失敗，請稍後再試");
       }
     });
 
@@ -364,7 +364,7 @@ export function createScheduleStore({ api, storage, currentTerm }: ScheduleStore
         restorePending = false; // 使用者自己清空
         lastMessage.value = "";
       } catch (err) {
-        lastMessage.value = errorDetail(err, "清空失敗,請稍後再試");
+        lastMessage.value = errorDetail(err, "清空失敗，請稍後再試");
       }
     });
 
@@ -399,8 +399,8 @@ export function createScheduleStore({ api, storage, currentTerm }: ScheduleStore
             reasons.set(
               h.course_id,
               why.length && why.every((r) => r === "same_name")
-                ? "課表裡已經有同一門課的另一班,保留課表裡原本的"
-                : "和課表裡的課衝堂,保留課表裡原本的"
+                ? "課表裡已經有同一門課的另一班，保留課表裡原本的"
+                : "和課表裡的課衝堂，保留課表裡原本的"
             );
             try {
               setState(await api.apply(before, true));
@@ -413,7 +413,7 @@ export function createScheduleStore({ api, storage, currentTerm }: ScheduleStore
               } catch {
                 setState(data);
               }
-              holdMissing(beforeCourses, { courses: courses.value }, live, "再試一次時被換掉,復原沒有成功");
+              holdMissing(beforeCourses, { courses: courses.value }, live, "再試一次時被換掉，復原沒有成功");
               persist(live);
               throw new Error("revert failed");
             }
@@ -425,7 +425,7 @@ export function createScheduleStore({ api, storage, currentTerm }: ScheduleStore
           }
         }
       } catch (err) {
-        errorMessage = errorDetail(err, "再試一次沒有完成,請稍後再試");
+        errorMessage = errorDetail(err, "再試一次沒有完成，請稍後再試");
       }
       persist(live);
 
@@ -437,8 +437,8 @@ export function createScheduleStore({ api, storage, currentTerm }: ScheduleStore
       lastMessage.value =
         errorMessage ||
         (backCount
-          ? `已把 ${backCount} 門課套回課表` + (still.length ? `,${still.length} 門仍保留` : "")
-          : "仍然套不回去,原因見上方提示");
+          ? `已把 ${backCount} 門課套回課表` + (still.length ? `，${still.length} 門仍保留` : "")
+          : "仍然套不回去，原因見上方提示");
     });
 
   /** 使用者確認不要了:從這台裝置移除暫時保留的課。 */
@@ -472,7 +472,7 @@ export function createScheduleStore({ api, storage, currentTerm }: ScheduleStore
         }
         lastMessage.value = "已同步另一個分頁的課表變更";
       } catch {
-        lastMessage.value = "另一個分頁改了課表,但這個分頁同步失敗,重新整理即可";
+        lastMessage.value = "另一個分頁改了課表，但這個分頁同步失敗，重新整理即可";
       }
     });
   };

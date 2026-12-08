@@ -4,7 +4,7 @@
       title="政大 AI 助手"
       icon="mingcute:chat-3-line"
       :switch-to="{ to: site.links.schedule, label: '切換到選課助理' }"
-      new-chat-hint="開始新對話(會清空這次的對話)"
+      new-chat-hint="開始新對話（會清空這次的對話）"
       @delete="startNewChat"
     />
 
@@ -65,7 +65,7 @@
           <Icon icon="mingcute:information-line" class="h-5 w-5" aria-hidden="true" />
           <div class="flex flex-col gap-2 grow">
             <p class="font-medium">服務尚未上線</p>
-            <p>政大 AI 助手還在準備中,目前沒辦法提問。可以先用選課助理查課、排課表。</p>
+            <p>政大 AI 助手還在準備中，目前沒辦法提問。可以先用選課助理查課、排課表。</p>
             <div class="flex flex-wrap gap-2">
               <button type="button" class="btn btn-sm" :disabled="rechecking" @click="recheck">
                 <span v-if="rechecking" class="loading loading-spinner loading-xs" aria-hidden="true"></span>
@@ -85,7 +85,7 @@
             v-model="input"
             type="text"
             class="composer-input"
-            :placeholder="history.length === 0 ? `例如:${sampleQuestion}` : '接著輸入你的問題…'"
+            :placeholder="history.length === 0 ? `例如：${sampleQuestion}` : '接著輸入你的問題…'"
             @keydown.tab="fillSample"
             enterkeyhint="send"
             autocomplete="off"
@@ -117,17 +117,10 @@
             </button>
           </div>
         </form>
-        <p v-if="serviceState !== 'offline'" class="composer-hint">
-          <template v-if="chatting">正在回答上一題，完成後就能送出下一題（可以先打字）。</template>
-          <template v-else>
-            <span class="hint-wide">按 Enter 送出。一題可能要一兩分鐘。回答可能出錯，重要事項請以學校公告為準。</span>
-            <span class="hint-narrow">一題約需一兩分鐘，回答可能出錯，請以學校公告為準。</span>
-          </template>
-        </p>
+        <p v-if="serviceState !== 'offline'" class="composer-hint">回答可能出錯，重要事項請以學校公告為準。</p>
 
         <!-- 範例問題:不知道從何問起時,點一下就送出(辨識優於回憶) -->
-        <section v-if="history.length === 0 && serviceState !== 'offline'" class="examples" aria-labelledby="examples-title">
-          <h2 id="examples-title" class="text-sm font-medium text-gray-600">試試這些問題(點一下直接送出)</h2>
+        <section v-if="history.length === 0 && serviceState !== 'offline'" class="examples" aria-label="範例問題">
           <ul class="flex flex-wrap justify-center gap-2">
             <li v-for="q in examples" :key="q">
               <button type="button" class="btn btn-sm example-chip" :disabled="!canAsk" @click="ask(q)">
@@ -236,8 +229,8 @@ const fillSample = (event: KeyboardEvent) => {
   input.value = sampleQuestion;
 };
 // 輸入框空白首頁的提示句,按 Tab 會原樣填進去,所以和範例按鈕共用同一個字串
-const sampleQuestion = "目前政治大學的校長是誰?";
-const examples = ["最近有什麼公告?", sampleQuestion, "怎麼申請休學?"];
+const sampleQuestion = "目前政治大學的校長是誰？";
+const examples = ["最近有什麼公告？", sampleQuestion, "怎麼申請休學？"];
 const history = ref<string[]>([]);
 const timer = ref(0);
 
@@ -295,8 +288,8 @@ const stopActive = () => {
 const startNewChat = async () => {
   if (history.value.length) {
     const ok = await confirm({
-      title: "開始新對話?",
-      body: "目前的對話會清空,清空後無法復原。",
+      title: "開始新對話？",
+      body: "目前的對話會清空，清空後無法復原。",
       confirmText: "清空並開始",
       danger: true,
     });
@@ -486,17 +479,5 @@ main.is-empty::after {
 }
 .is-empty .composer-hint {
   text-align: center;
-}
-/* 手機沒有實體 Enter 鍵,說明縮成一行 */
-.hint-narrow {
-  display: none;
-}
-@media (max-width: 639px) {
-  .hint-wide {
-    display: none;
-  }
-  .hint-narrow {
-    display: inline;
-  }
 }
 </style>
