@@ -53,7 +53,7 @@ for (const loc of [
   http("localhost", "3000"),
   http("127.0.0.1", "8080"),
   http("[::1]", "3000"),
-  http("192.168.1.20"),
+  http("192.0.2.20"),
   http("intranet"),
 ]) {
   const s = resolveSite(loc);
