@@ -300,7 +300,7 @@ export function usePreferenceChances() {
       chances.value = next;
       error.value = "";
     } catch {
-      if (mine === seq) error.value = "選上機率暫時查不到,伺服器沒有回應。排序和複製清單不受影響。";
+      if (mine === seq) error.value = "選上機率暫時查不到，伺服器沒有回應。排序和複製清單不受影響。";
     }
   };
 

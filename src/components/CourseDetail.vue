@@ -3,7 +3,7 @@
     <!-- 標頭:課名、基本資訊、動作。內容再長,這一塊都固定在上方 -->
     <template #title="{ id }">
       <template v-if="card">
-        <h2 :id="id" class="text-xl font-bold">{{ card.name || "(未命名課程)" }}</h2>
+        <h2 :id="id" class="text-xl font-bold">{{ card.name || "（未命名課程）" }}</h2>
         <p v-if="card.name_en" class="text-sm text-gray-600 mt-1">{{ card.name_en }}</p>
       </template>
       <template v-else>
@@ -50,7 +50,7 @@
             class="btn btn-ghost"
           >
             <Icon icon="mingcute:external-link-line" class="h-5 w-5" aria-hidden="true" />
-            官方課程大綱<span class="sr-only">(另開新分頁)</span>
+            官方課程大綱<span class="sr-only">（另開新分頁）</span>
           </a>
           <a
             v-if="card.teacher_url"
@@ -60,7 +60,7 @@
             class="btn btn-ghost"
           >
             <Icon icon="mingcute:user-3-line" class="h-5 w-5" aria-hidden="true" />
-            教師資訊<span class="sr-only">(另開新分頁)</span>
+            教師資訊<span class="sr-only">（另開新分頁）</span>
           </a>
         </div>
         <p v-if="message" class="ui-alert ui-alert-info" role="status">
@@ -124,7 +124,7 @@
           <Icon :icon="copied ? 'mingcute:check-line' : 'mingcute:copy-2-line'" class="h-4 w-4" aria-hidden="true" />
           {{ copied ? "已複製" : "複製代號" }}
         </button>
-        <span class="text-xs text-gray-600 sm:ml-auto">資料來源:政大全校課程查詢系統,以學校公告為準</span>
+        <span class="text-xs text-gray-600 sm:ml-auto">資料來源：政大全校課程查詢系統，以學校公告為準</span>
       </div>
     </template>
   </AppModal>
@@ -217,7 +217,7 @@ const copyCode = async () => {
     window.setTimeout(() => (copied.value = false), 2000);
   } catch {
     // http 的區網位址沒有剪貼簿權限;代號就在畫面上,使用者可以自己選取
-    toast("這個瀏覽器不允許自動複製,請手動選取科目代號", { tone: "danger" });
+    toast("這個瀏覽器不允許自動複製，請手動選取科目代號", { tone: "danger" });
   }
 };
 </script>

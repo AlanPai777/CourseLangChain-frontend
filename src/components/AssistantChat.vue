@@ -47,7 +47,7 @@
             class="h-4 w-4 thinking-chevron"
             aria-hidden="true"
           />
-          <span v-if="timeline.length" class="sr-only">{{ logExpanded ? "(收合查詢過程)" : "(展開查詢過程)" }}</span>
+          <span v-if="timeline.length" class="sr-only">{{ logExpanded ? "（收合查詢過程）" : "（展開查詢過程）" }}</span>
         </component>
 
         <!-- 進度清單(仿 Claude 的 Searched the web):時間順序混排說明行與動作區塊,區塊點開是頁面列,
@@ -87,12 +87,12 @@
             class="answer-markdown"
             @click="openLinksInNewTab"
           />
-          <p v-else-if="!errorMessage" class="text-gray-600">這一題沒有產生回答,可以換個問法再試一次。</p>
+          <p v-else-if="!errorMessage" class="text-gray-600">這一題沒有產生回答，可以換個問法再試一次。</p>
 
           <div v-if="errorMessage" class="ui-alert ui-alert-danger mt-3" role="alert">
             <Icon icon="mingcute:warning-line" class="h-5 w-5" aria-hidden="true" />
             <div class="grow min-w-0 flex flex-col gap-2">
-              <p>{{ errorMessage }}可以再試一次,或換個問法。</p>
+              <p>{{ errorMessage }}可以再試一次，或換個問法。</p>
               <div>
                 <button type="button" class="btn btn-sm turn-action" @click="emits('retry', props.input)">
                   <Icon icon="mingcute:refresh-2-line" class="h-4 w-4" aria-hidden="true" />
@@ -119,13 +119,13 @@
                 :shape="logoShape"
               />
             </span>
-            看來源({{ sourceCount }} 筆 · {{ sources!.groups.length }} 個網站)
+            看來源（{{ sourceCount }} 筆 · {{ sources!.groups.length }} 個網站）
           </button>
         </div>
         <div v-if="canRequeryLive" class="ui-alert ui-alert-info flex-wrap">
           <Icon icon="mingcute:information-line" class="h-5 w-5" aria-hidden="true" />
           <span class="grow basis-48">
-            這題沒有查官網,答案來自資料庫({{ dateText(meta!.snapshotDate) }}更新),之後官網可能已有變動。
+            這題沒有查官網，答案來自資料庫（{{ dateText(meta!.snapshotDate) }}更新），之後官網可能已有變動。
           </span>
           <button type="button" class="btn btn-sm turn-action" @click="emits('requery', props.input)">
             <Icon icon="mingcute:refresh-2-line" class="h-4 w-4" aria-hidden="true" />
@@ -137,7 +137,7 @@
 
     <!-- 建議的下一個問題:每一個都是完整的問題,點了直接送出 -->
     <section v-if="finished && !outputError && suggestions.length" class="follow-ups" aria-label="想知道更多">
-      <h3 class="text-sm text-gray-600">想知道更多,可以查看</h3>
+      <h3 class="text-sm text-gray-600">想知道更多，可以查看</h3>
       <ul class="flex flex-wrap gap-2">
         <li v-for="q in suggestions" :key="q">
           <button type="button" class="btn btn-sm follow-up turn-action" :disabled="busy" @click="emits('ask', q)">{{ q }}</button>
@@ -227,7 +227,7 @@ const {
 const finishedText = computed(() => {
   if (errorMessage.value) return `沒有完成 · 耗時 ${elapsedText.value}`;
   if (!meta.value) return `耗時 ${elapsedText.value}`;
-  return meta.value.live ? `已查詢官網 · 耗時 ${elapsedText.value}` : `未查官網,使用資料庫 · 耗時 ${elapsedText.value}`;
+  return meta.value.live ? `已查詢官網 · 耗時 ${elapsedText.value}` : `未查官網，使用資料庫 · 耗時 ${elapsedText.value}`;
 });
 
 // 後端偶爾會寫出 LaTeX 的箭頭($\rightarrow$),這裡換成真正的箭頭字元(純外觀)

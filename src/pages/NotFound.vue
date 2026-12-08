@@ -7,7 +7,7 @@
           <Icon icon="mingcute:compass-line" class="h-8 w-8" />
         </span>
         <h1 class="text-3xl font-bold">找不到這個頁面</h1>
-        <p class="text-gray-600">網址可能打錯了,或這個頁面已經不在了。</p>
+        <p class="text-gray-600">網址可能打錯了，或這個頁面已經不在了。</p>
         <SiteLink :to="site.links.home" class="btn btn-primary mt-2">回首頁</SiteLink>
       </div>
     </main>

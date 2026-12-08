@@ -49,7 +49,7 @@ const load = async (id: string) => {
     if (openId.value === id) card.value = res.data;
   } catch (e: any) {
     if (openId.value === id) {
-      error.value = e?.response?.data?.detail ?? "讀取課程資料失敗,請稍後再試。";
+      error.value = e?.response?.data?.detail ?? "讀取課程資料失敗，請稍後再試。";
     }
   } finally {
     if (openId.value === id) loading.value = false;

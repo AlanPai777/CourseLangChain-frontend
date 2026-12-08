@@ -4,7 +4,7 @@
       class="btn btn-ghost btn-xs w-fit"
       :disabled="clearing"
       @click="open"
-      title="刪掉這台裝置保存的課表與志願序,以及這次對話上傳的成績單、Moodle 連結"
+      title="刪掉這台裝置保存的課表與志願序，以及這次對話上傳的成績單、Moodle 連結"
     >
       <Icon icon="mingcute:delete-2-line" class="h-4 w-4" />
       清除我在這台裝置的資料
@@ -22,9 +22,9 @@
       @keydown.esc="cancel"
     >
       <div class="modal-box max-w-md flex flex-col gap-3">
-        <h3 id="clear-local-title" class="font-bold text-lg">清除這台裝置的資料?</h3>
+        <h3 id="clear-local-title" class="font-bold text-lg">清除這台裝置的資料？</h3>
         <ul class="text-sm leading-relaxed list-disc pl-5">
-          <li>這台裝置保存的課表與志願序(含暫時保留、套不回去的課)</li>
+          <li>這台裝置保存的課表與志願序（含暫時保留、套不回去的課）</li>
           <li>這次對話上傳的成績單摘要與 Moodle 連結</li>
           <li>同一台裝置其他開著的分頁也會一併清掉</li>
         </ul>
@@ -70,7 +70,7 @@ const run = async () => {
   const failed = await clearDeviceData();
   cancel();
   result.value = failed.length
-    ? `這台裝置的資料已清除;後端的${failed.join("、")}沒能清掉(連線失敗),會在系統重啟後消失。`
+    ? `這台裝置的資料已清除；後端的${failed.join("、")}沒能清掉（連線失敗），會在系統重啟後消失。`
     : "已清除這台裝置的資料。";
 };
 </script>

@@ -15,20 +15,19 @@
         </span>
         <p class="font-medium">還沒有任何志願</p>
         <p class="text-sm text-gray-600">
-          用上面的按鈕把課表帶進來,或在對話結果的課程卡片上按「加入志願序」。
+          用上面的按鈕把課表帶進來，或在對話結果的課程卡片上按「加入志願序」。
         </p>
       </div>
 
       <template v-else>
         <p class="text-sm text-gray-600">
-          共 {{ entries.length }} 門課。右邊的選上機率依官方分發結果計算(目前只有通識與體育)。
+          共 {{ entries.length }} 門課。右邊的選上機率依官方分發結果計算（目前只有通識與體育）。
         </p>
         <!-- 編號規則是次要資訊:收起來,想知道再點開 -->
         <details class="text-sm">
-          <summary class="cursor-pointer text-gray-600">編號為什麼是這些數字?</summary>
+          <summary class="cursor-pointer text-gray-600">編號為什麼是這些數字？</summary>
           <p class="mt-2 text-gray-600">
-            編號以 100 均分(目前間距 {{ step }}),拉開是為了日後想在中間插一門新的課時,不必把後面整串重編。
-            填的數字只決定先後,選課系統會重新編成第 1、2、3…志願。
+            編號以 100 均分（目前間距 {{ step }}），拉開是為了日後想在中間插一門新的課時，不必把後面整串重編。填的數字只決定先後，選課系統會重新編成第 1、2、3…志願。
           </p>
         </details>
 
@@ -39,7 +38,7 @@
               <button
                 type="button"
                 class="pref-name"
-                :title="`${e.name}(看課程大綱)`"
+                :title="`${e.name}（看課程大綱）`"
                 @click="openDetail(e.course_id)"
               >
                 {{ e.name }}
@@ -94,7 +93,7 @@
         <section v-if="suggestion" class="ui-card p-4 flex flex-col gap-3 text-sm" aria-label="建議排序">
           <p v-if="applied" role="status">
             <Icon icon="mingcute:check-circle-line" class="h-5 w-5 inline align-text-bottom text-success" aria-hidden="true" />
-            已套用建議排序,期望選上約 <b>{{ fmt(suggestion.after) }}</b> 門。
+            已套用建議排序，期望選上約 <b>{{ fmt(suggestion.after) }}</b> 門。
           </p>
           <template v-else-if="suggestion.changed">
             <p>
@@ -104,15 +103,13 @@
             <ol class="list-decimal pl-6">
               <li v-for="id in suggestion.order" :key="id">
                 {{ nameOf(id) }}
-                <span v-if="suggestion.pinned.includes(id)" class="text-gray-600">(沒有官方資料,位置不動)</span>
+                <span v-if="suggestion.pinned.includes(id)" class="text-gray-600">（沒有官方資料，位置不動）</span>
               </li>
             </ol>
             <details>
-              <summary class="cursor-pointer text-gray-600">建議是怎麼算的?</summary>
+              <summary class="cursor-pointer text-gray-600">建議是怎麼算的？</summary>
               <p class="mt-2 text-xs text-gray-600">
-                體育最多算 1 門(選上一門後,後面的體育不分發),通識逐門相加。
-                建議只看選上機率,不知道你比較想上哪一門;最想上的課被往後移的話,套用後可以再手動調回來。
-                <template v-if="!suggestion.exact">課程較多,這是近似的排法。</template>
+                體育最多算 1 門（選上一門後，後面的體育不分發），通識逐門相加。建議只看選上機率，不知道你比較想上哪一門；最想上的課被往後移的話，套用後可以再手動調回來。<template v-if="!suggestion.exact">課程較多，這是近似的排法。</template>
               </p>
             </details>
             <div class="flex flex-wrap gap-2">
@@ -120,7 +117,7 @@
               <button type="button" class="btn btn-ghost" @click="suggestion = null">保留原順序</button>
             </div>
           </template>
-          <p v-else role="status">目前的排法已經是期望選上門數最高的排法(約 {{ fmt(suggestion.before) }} 門)。</p>
+          <p v-else role="status">目前的排法已經是期望選上門數最高的排法（約 {{ fmt(suggestion.before) }} 門）。</p>
         </section>
 
         <p v-for="msg in errors" :key="msg" class="ui-alert ui-alert-warning" role="alert">
@@ -139,7 +136,7 @@
         type="button"
         class="btn"
         :disabled="suggesting"
-        title="依選上機率,算出期望選上門數最多的排法"
+        title="依選上機率，算出期望選上門數最多的排法"
         @click="suggest"
       >
         <span v-if="suggesting" class="loading loading-spinner loading-sm" aria-hidden="true"></span>
@@ -235,7 +232,7 @@ const suggest = async () => {
     suggestion.value = await fetchOrderSuggestion(entries.value);
   } catch {
     suggestion.value = null;
-    suggestError.value = "建議排序暫時算不出來,伺服器沒有回應。請稍後再按一次。";
+    suggestError.value = "建議排序暫時算不出來，伺服器沒有回應。請稍後再按一次。";
   } finally {
     suggesting.value = false;
   }
@@ -268,10 +265,10 @@ const copy = async () => {
     // navigator.clipboard 需要安全上下文(https / localhost);http 的區網位址會沒有
     await navigator.clipboard.writeText(asText());
     copied.value = true;
-    toast(`已複製 ${entries.value.length} 門課,可以貼到選課系統了`);
+    toast(`已複製 ${entries.value.length} 門課，可以貼到選課系統了`);
     window.setTimeout(() => (copied.value = false), 2000);
   } catch {
-    copyError.value = "這個瀏覽器不允許自動複製,請手動選取上面的清單。";
+    copyError.value = "這個瀏覽器不允許自動複製，請手動選取上面的清單。";
   }
 };
 

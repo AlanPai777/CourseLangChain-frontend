@@ -1,6 +1,6 @@
 <template>
   <section class="mt-4 flex flex-col gap-3" aria-label="查到的課程">
-    <p class="text-sm text-gray-600">查到的課程:點課名看完整大綱,或直接加入課表、志願序。</p>
+    <p class="text-sm text-gray-600">查到的課程</p>
 
     <ul class="flex flex-col gap-3">
       <li v-for="c in courses" :key="c.course_id" class="ui-card candidate">
@@ -8,7 +8,7 @@
           <button
             type="button"
             class="course-name"
-            :title="`${c.name}(看課程大綱)`"
+            :title="`${c.name}（看課程大綱）`"
             @click="openDetail(c.course_id)"
           >
             {{ c.name }}

@@ -59,7 +59,7 @@ export function errorDetail(err: unknown, fallback: string): string {
   if (axios.isAxiosError(err)) {
     const detail = (err.response?.data as { detail?: unknown } | undefined)?.detail;
     if (typeof detail === "string" && detail) return detail;
-    if (err.code === "ECONNABORTED") return "後端回應逾時,請稍後再試";
+    if (err.code === "ECONNABORTED") return "後端回應逾時，請稍後再試";
   }
   return fallback;
 }

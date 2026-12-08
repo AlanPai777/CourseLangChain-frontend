@@ -7,8 +7,8 @@
       <section class="landing-hero" aria-labelledby="hero-title">
         <div class="max-w-container mx-auto px-4">
           <p class="hero-eyebrow">給政大學生的選課與校園小幫手</p>
-          <h1 id="hero-title" class="hero-title">你想做什麼?</h1>
-          <p class="hero-sub">選一個助理開始:排課表、查選課資訊,或問政大生活的大小事。</p>
+          <h1 id="hero-title" class="hero-title">你想做什麼？</h1>
+          <p class="hero-sub">選一個助理開始：排課表、查選課資訊，或問政大生活的大小事。</p>
         </div>
       </section>
 
@@ -59,7 +59,7 @@
     <footer class="site-footer">
       <div class="max-w-container mx-auto px-4 py-6 flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
         <span class="footer-brand">Course LangChain</span>
-        <span class="text-sm text-gray-600">課程與校園資訊僅供參考,請以學校公告為準。</span>
+        <span class="text-sm text-gray-600">課程與校園資訊僅供參考，請以學校公告為準。</span>
       </div>
     </footer>
   </div>

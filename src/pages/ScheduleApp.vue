@@ -3,7 +3,7 @@
     <NavBar
       title="政大選課助理"
       :switch-to="assistantState === 'online' ? { to: site.links.assistant, label: '切換到 AI 助手' } : undefined"
-      new-chat-hint="開始新對話(會清空這次的對話、成績單與 Moodle 連結;課表與志願序保留)"
+      new-chat-hint="開始新對話（會清空這次的對話、成績單與 Moodle 連結；課表與志願序保留）"
       @delete="startNewChat"
     >
       <template #actions>
@@ -55,7 +55,7 @@
               v-model="input"
               type="text"
               class="input grow"
-              placeholder="輸入問題,例如:星期三下午有什麼 AI 相關的課?"
+              placeholder="輸入問題，例如：星期三下午有什麼 AI 相關的課？"
               enterkeyhint="send"
               autocomplete="off"
             />
@@ -70,10 +70,7 @@
               <Icon v-else icon="mingcute:send-plane-fill" class="h-5 w-5" aria-hidden="true" />
             </button>
           </form>
-          <p class="composer-hint">
-            <template v-if="chatting">正在回答上一題,完成後就能送出下一題(可以先打字)。</template>
-            <template v-else>按 Enter 送出。回答通常要幾十秒;助理可能出錯,選課前請以學校系統為準。</template>
-          </p>
+          <UsageNotes />
         </div>
       </section>
 
@@ -118,6 +115,7 @@ import { site } from "../site";
 import MoodleLogin from "../components/MoodleLogin.vue";
 import { Icon } from "@iconify/vue";
 import Intro from "../components/Intro.vue";
+import UsageNotes from "../components/UsageNotes.vue";
 import SchedulePanel from "../components/SchedulePanel.vue";
 import CourseDetail from "../components/CourseDetail.vue";
 import HelpGuide from "../components/HelpGuide.vue";
@@ -208,8 +206,8 @@ const startNewChat = async () => {
     history.value.length > 0 || profile.value.has_profile || moodle.value.connected;
   if (hasSomething) {
     const ok = await confirm({
-      title: "開始新對話?",
-      body: "這次的對話、成績單與 Moodle 連結會清空,清空後無法復原。課表與志願序會保留在這台裝置。",
+      title: "開始新對話？",
+      body: "這次的對話、成績單與 Moodle 連結會清空，清空後無法復原。課表與志願序會保留在這台裝置。",
       confirmText: "清空並開始",
       danger: true,
     });
@@ -229,7 +227,7 @@ const startNewChat = async () => {
     if (scheduleMessage.value) return; // 還原時已經有話要說(例如連不上後端)
     if (courses.value.length || preferenceEntries.value.length) {
       scheduleMessage.value =
-        "已開新對話。課表與志願序保留在這台裝置,助理看得到課表;要清掉請按課表面板最下方的「清除我在這台裝置的資料」。";
+        "已開新對話。課表與志願序保留在這台裝置，助理看得到課表；要清掉請按課表面板最下方的「清除我在這台裝置的資料」。";
     }
   });
 };
@@ -329,11 +327,6 @@ const finishErrorChat = () => {
 .composer {
   display: flex;
   gap: var(--space-2);
-}
-.composer-hint {
-  padding: var(--space-2) var(--space-1) 0;
-  color: var(--color-gray-600);
-  font-size: var(--text-xs);
 }
 
 .mobile-tabs {

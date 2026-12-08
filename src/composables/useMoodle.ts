@@ -51,7 +51,7 @@ export function useMoodle() {
       status.value = res.data;
       return true;
     } catch (err: any) {
-      error.value = err?.response?.data?.detail ?? "連結失敗,請稍後再試";
+      error.value = err?.response?.data?.detail ?? "連結失敗，請稍後再試";
       return false;
     } finally {
       busy.value = false;

@@ -4,14 +4,13 @@
       <span class="ui-icon-chip" aria-hidden="true">
         <Icon icon="mingcute:file-import-line" class="h-5 w-5" />
       </span>
-      <h3 id="transcript-title" class="font-bold">上傳成績單,讓排課更貼近你</h3>
+      <h3 id="transcript-title" class="font-bold">上傳成績單，讓排課更貼近你</h3>
       <span class="badge">選填</span>
     </div>
 
     <template v-if="!profile.has_profile">
       <p class="text-sm text-gray-600">
-        到 iNCCU →「課業學習」下載成績單檔案(.json)後上傳,助理就會避開你修過的課,
-        並優先補你還缺的畢業學分。
+        到 iNCCU →「課業學習」下載成績單檔案（.json）後上傳，助理就會避開你修過的課，並優先補你還缺的畢業學分。
       </p>
       <div>
         <!-- 用真的按鈕觸發檔案選擇:原本是 label 包著隱藏的 input,鍵盤按不到 -->
@@ -37,7 +36,7 @@
         <Icon icon="mingcute:check-circle-line" class="h-5 w-5" aria-hidden="true" />
         <span>
           已讀取 <span class="font-medium">{{ profile.grade_label || profile.department }}</span>
-          的修課狀況:已修 <span class="font-medium">{{ profile.completed_count }}</span> 門
+          的修課狀況：已修 <span class="font-medium">{{ profile.completed_count }}</span> 門
           <template v-if="profile.earned_credits != null">
             ・ {{ profile.earned_credits }} / {{ profile.graduation_credits ?? "?" }} 學分
           </template>
@@ -62,14 +61,16 @@
       <span>{{ error }}</span>
     </p>
 
-    <!-- 隱私聲明:無論上傳前後都顯示 -->
-    <p class="text-xs text-gray-600 border-t border-gray-200 pt-3">
-      <Icon icon="mingcute:lock-line" class="h-4 w-4 inline align-text-bottom" aria-hidden="true" />
-      我們<span class="font-medium">不會儲存</span>你的成績單。檔案只用來讀出「修過哪些課、還缺哪些學分」,
-      姓名、學號、聯絡方式、成績分數與排名一律不會被取用。成績單不會存在你的瀏覽器裡
-      (公用電腦也不會留下),讀出的摘要只留在這次的對話中:<span class="font-medium">關掉分頁、
-      開新對話或系統更新(後端重啟)後要重新上傳</span>,你也可以隨時按上面的按鈕移除。
-    </p>
+    <!-- 隱私聲明：上傳前後都在，預設收合 -->
+    <details class="text-xs text-gray-600 border-t border-gray-200 pt-3">
+      <summary class="cursor-pointer">
+        <Icon icon="mingcute:lock-line" class="h-4 w-4 inline align-text-bottom" aria-hidden="true" />
+        隱私說明
+      </summary>
+      <p class="mt-2">
+        我們<span class="font-medium">不會儲存</span>你的成績單，瀏覽器裡也不會留下。只讀出修過的課和還缺的學分，不取用姓名、學號、聯絡方式、分數與排名。摘要只留在這次對話；關掉分頁、開新對話或系統更新後要重新上傳，也可以隨時移除。
+      </p>
+    </details>
   </section>
 </template>
 
@@ -98,8 +99,8 @@ const handleFile = async (e: Event) => {
 // 移除後要重新上傳才拿得回來,先確認
 const confirmRemove = async () => {
   const ok = await confirm({
-    title: "移除成績單資料?",
-    body: "移除後助理就不會再參考你的修課紀錄;需要的話可以再上傳一次。",
+    title: "移除成績單資料？",
+    body: "移除後助理就不會再參考你的修課紀錄；需要的話可以再上傳一次。",
     confirmText: "移除",
     danger: true,
   });

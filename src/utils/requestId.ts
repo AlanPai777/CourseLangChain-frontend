@@ -25,7 +25,7 @@ export function shortRequestId(id: string): string {
 }
 
 export function withErrorId(message: string, id: string | null): string {
-  return id ? `${message}(錯誤編號 ${shortRequestId(id)})` : message;
+  return id ? `${message}（錯誤編號 ${shortRequestId(id)}）` : message;
 }
 
 export interface AxiosLikeError {
@@ -49,7 +49,7 @@ export function annotateError(err: AxiosLikeError): AxiosLikeError {
     const d = data as { detail: string };
     d.detail = withErrorId(d.detail, id);
   } else {
-    res.data = { detail: withErrorId("系統暫時無法使用,請稍後再試", id) };
+    res.data = { detail: withErrorId("系統暫時無法使用，請稍後再試", id) };
   }
   return err;
 }

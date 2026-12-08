@@ -48,7 +48,7 @@ export function useProfile() {
       try {
         record = JSON.parse(text);
       } catch {
-        error.value = "這個檔案讀不出成績單內容,請確認是從 iNCCU 下載的成績單檔案(.json)";
+        error.value = "這個檔案讀不出成績單內容，請確認是從 iNCCU 下載的成績單檔案（.json）";
         return false;
       }
       const res = await axios.post("/api/profile", {
@@ -58,7 +58,7 @@ export function useProfile() {
       profile.value = res.data;
       return true;
     } catch (err: any) {
-      error.value = err?.response?.data?.detail ?? "上傳失敗,請稍後再試";
+      error.value = err?.response?.data?.detail ?? "上傳失敗，請稍後再試";
       return false;
     } finally {
       uploading.value = false;

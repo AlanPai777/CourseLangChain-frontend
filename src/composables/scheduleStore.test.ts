@@ -294,7 +294,7 @@ console.log("其他分頁的變更:執行時才讀 localStorage(MEDIUM:過期事
   store.handleStorage(SCHEDULE_KEY);
   await store.ensureRestored();
   check(store.held.value.some((c) => c.course_id === ECON && c.name === "經濟學"), "結果少一門但 failed 是空的:仍進暫時保留,不是靜默消失");
-  check(store.held.value.find((c) => c.course_id === ECON)?.reason === "後端回傳的課表裡沒有這門課,原因不明", "原因不明就照實說不明,不寫成後端沒有套用");
+  check(store.held.value.find((c) => c.course_id === ECON)?.reason === "後端回傳的課表裡沒有這門課，原因不明", "原因不明就照實說不明,不寫成後端沒有套用");
 }
 
 {
@@ -383,7 +383,7 @@ console.log("再試一次:不默默換掉課表裡現有的課(第二輪 MEDIUM 
   check(j(api.ids) === `${ECON},${STAT}` && j(savedIds()) === `${ECON},${STAT}`, "課表裡原本的經濟學沒有被換掉,順序也不變");
   check(store.held.value.map((c) => c.course_id).join() === ECON_B, "另一班留在暫時保留,沒有消失");
   check(store.held.value[0]?.reason.includes("同一門課的另一班"), `保留原因說明:${store.held.value[0]?.reason}`);
-  check(store.lastMessage.value === "仍然套不回去,原因見上方提示", `沒有誤報套回,也沒留著舊訊息:${store.lastMessage.value}`);
+  check(store.lastMessage.value === "仍然套不回去，原因見上方提示", `沒有誤報套回,也沒留著舊訊息:${store.lastMessage.value}`);
   check(loadHeld(storage).length === 1, "暫時保留寫在瀏覽器");
   delete CATALOG[ECON_B];
 }

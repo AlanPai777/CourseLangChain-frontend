@@ -13,7 +13,7 @@
         class="btn btn-ghost btn-square btn-sm hidden md:inline-flex relative"
         aria-controls="panel-body"
         :aria-expanded="open"
-        :aria-label="open ? '收起課表' : `展開課表(目前 ${courses.length} 門課)`"
+        :aria-label="open ? '收起課表' : `展開課表（目前 ${courses.length} 門課）`"
         :title="open ? '收起課表' : '展開課表'"
         @click="open = !open"
       >
@@ -60,7 +60,7 @@
               enterkeyhint="done"
               class="input w-full"
               :aria-invalid="!!idError"
-              aria-describedby="course-id-hint course-id-error"
+              aria-describedby="course-id-error"
               :disabled="loading"
               @blur="onIdBlur"
             />
@@ -75,7 +75,6 @@
           <Icon icon="mingcute:warning-line" class="h-5 w-5" aria-hidden="true" />
           <span>{{ idError }}</span>
         </p>
-        <p v-else id="course-id-hint" class="field-hint">9 或 13 碼,可能含英文字母,可在全校課程查詢系統找到</p>
       </form>
 
       <p v-if="note" class="ui-alert ui-alert-info" role="status">
@@ -92,8 +91,7 @@
         <Icon icon="mingcute:warning-line" class="h-5 w-5" aria-hidden="true" />
         <div class="flex flex-col gap-2">
           <p>
-            這台裝置保存的課表有 {{ held.length }} 門課沒在課表裡,先保留在這台裝置。
-            <template v-if="otherTermNote">{{ otherTermNote }}</template>
+            這台裝置保存的課表有 {{ held.length }} 門課沒在課表裡，先保留在這台裝置。<template v-if="otherTermNote">{{ otherTermNote }}</template>
           </p>
           <ul class="list-disc pl-5 text-sm">
             <li v-for="c in held" :key="c.course_id">
@@ -130,7 +128,7 @@
         <button
           type="button"
           class="btn shrink-0"
-          :aria-label="entries.length ? `志願序(${entries.length} 門)` : '志願序'"
+          :aria-label="entries.length ? `志願序（${entries.length} 門）` : '志願序'"
           @click="showPreference = true"
         >
           <Icon icon="mingcute:list-ordered-line" class="h-5 w-5" aria-hidden="true" />
@@ -150,7 +148,7 @@
       <div v-else-if="loadError" class="ui-alert ui-alert-danger" role="alert">
         <Icon icon="mingcute:warning-line" class="h-5 w-5" aria-hidden="true" />
         <div class="flex flex-col gap-2">
-          <p>課表暫時載入不了,可能是網路斷了或伺服器在忙。</p>
+          <p>課表暫時載入不了，可能是網路斷了或伺服器在忙。</p>
           <div>
             <button type="button" class="btn btn-sm" @click="load">
               <Icon icon="mingcute:refresh-2-line" class="h-4 w-4" aria-hidden="true" />
@@ -165,8 +163,7 @@
           <Icon icon="mingcute:calendar-2-line" class="h-8 w-8" />
         </span>
         <p class="font-medium">還沒有加入任何課程</p>
-        <p class="text-sm text-gray-600">在上面輸入課程代碼,或讓助理幫你排一份。</p>
-        <button type="button" class="btn" @click="emits('suggest', '幫我排 15 學分的課,避開星期五')">
+        <button type="button" class="btn" @click="emits('suggest', '幫我排 15 學分的課，避開星期五')">
           <Icon icon="mingcute:chat-3-line" class="h-5 w-5" aria-hidden="true" />
           請助理幫我排課
         </button>
@@ -187,7 +184,7 @@
                 <button
                   type="button"
                   class="course-name"
-                  :title="`${c.name}(看課程大綱)`"
+                  :title="`${c.name}（看課程大綱）`"
                   @click="openDetail(c.course_id)"
                 >
                   {{ c.name }}
@@ -217,16 +214,9 @@
         </template>
       </template>
 
-      <div class="text-xs text-gray-600 border-t border-gray-200 pt-3 flex flex-col gap-1">
-        <p>加入的課若與現有課程衝堂、或是同一門課的另一個班,會自動替換掉舊的那幾門,並告訴你原因。</p>
-        <p v-if="persistAvailable">
-          課表與志願序存在這台裝置的瀏覽器裡,關掉分頁或系統更新後再打開都還在;
-          用公用電腦的話,離開前請按下面的按鈕清除。
-        </p>
-        <p v-else>
-          這個瀏覽器不允許網站保存資料(可能封鎖了網站資料),關掉分頁後課表與志願序就會消失。
-        </p>
-      </div>
+      <p v-if="!persistAvailable" class="ui-alert ui-alert-warning">
+        這個瀏覽器不允許網站保存資料，關掉分頁後課表與志願序就會消失。
+      </p>
       <ClearLocalData />
     </div>
 
@@ -303,7 +293,7 @@ const otherTermNote = computed(() => {
   const others = [...new Set(held.value.map((c) => c.course_id.slice(0, 4)))].filter(
     (t) => t !== cur
   );
-  return others.length ? `其中有 ${others.map(termLabel).join("、")} 學期的課,目前系統是 ${termLabel(cur)}。` : "";
+  return others.length ? `其中有 ${others.map(termLabel).join("、")} 學期的課，目前系統是 ${termLabel(cur)}。` : "";
 });
 
 // 選單目前選到的學期。預設跟隨後端回報的「系統鎖定學期」;
@@ -333,7 +323,7 @@ const formatError = computed(() => {
   const v = cleanCourseCode(newId.value);
   if (!v) return "請先輸入課程代碼";
   // 與後端同一套規則:科目代號可能含英文字母(例如 044M01001)
-  if (!isCourseCode(v)) return "課程代碼是 9 碼科目代號,或 13 碼(學期加科目代號),例如 703025001";
+  if (!isCourseCode(v)) return "課程代碼是 9 碼科目代號，或 13 碼（學期加科目代號），例如 703025001";
   return "";
 });
 const idError = computed(() => formatError.value || serverError.value);
@@ -370,7 +360,7 @@ const failWith = (fallback: string) => {
 const removeWithUndo = async (c: ScheduleCourse) => {
   await removeCourse(c.course_id);
   if (courses.value.some((x) => x.course_id === c.course_id)) {
-    failWith("移除失敗,請稍後再試");
+    failWith("移除失敗，請稍後再試");
     return;
   }
   toast(`已從課表移除「${c.name}」`, {
@@ -383,10 +373,10 @@ const clearWithUndo = async () => {
   const ids = courses.value.map((c) => c.course_id);
   await clearSchedule();
   if (courses.value.length) {
-    failWith("清空失敗,請稍後再試");
+    failWith("清空失敗，請稍後再試");
     return;
   }
-  toast(`已清空課表(${ids.length} 門課)`, {
+  toast(`已清空課表（${ids.length} 門課）`, {
     tone: "info",
     action: { label: "復原", run: () => applyPlan(ids, true) },
   });
