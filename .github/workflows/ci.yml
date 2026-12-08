@@ -1,0 +1,51 @@
+# 每個 PR 與 main 都跑。job 名稱（public-scan、build-test）是 main 的 ruleset 指定的必要檢查，
+# 改名時要一起改 ruleset。
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 同一個 PR 的新推送取消舊的 run；main 的每次推送各自跑完。
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  public-scan:
+    # 不能公開的東西：公開 IP、信箱、金鑰、主機金鑰指紋，以及 org secret HOST_DENYLIST 裡列的字串。
+    # 只掃目前的檔案：舊的 commit 裡有兩個測試用的位址（已換掉），--history 不會過。
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: check-public (tracked files)
+        env:
+          HOST_DENYLIST: ${{ secrets.HOST_DENYLIST }}
+        run: |
+          # PRs from forks cannot read the secret; main must always run the full check
+          if [ -z "$HOST_DENYLIST" ] && [ "${{ github.event_name }}" = push ]; then
+            echo "HOST_DENYLIST secret is missing"; exit 1
+          fi
+          bash scripts/check-public.sh
+
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 20.20.2      # same as the Dockerfile
+      - name: pnpm (version from package.json packageManager)
+        run: |
+          corepack enable
+          corepack install
+          pnpm --version
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
