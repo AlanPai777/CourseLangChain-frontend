@@ -89,9 +89,7 @@
         <!-- 隱私聲明:連結前後都顯示 -->
         <p class="text-xs text-gray-600 border-t border-gray-200 pt-3">
           <Icon icon="mingcute:lock-line" class="h-4 w-4 inline align-text-bottom" aria-hidden="true" />
-          密碼<span class="font-medium">不會存在這台瀏覽器</span>，也不會寫進資料庫或紀錄檔。
-          它只留在這段對話的伺服器記憶體裡，用來替你登入 Moodle 查資料；按「中斷連結」、
-          開新對話或伺服器重啟就消失。助理看不到你的密碼，也不該要求你在對話裡輸入密碼。
+          密碼<span class="font-medium">不會存在這台瀏覽器</span>，也不會寫進資料庫或紀錄檔。它只留在這段對話的伺服器記憶體裡，用來替你登入 Moodle 查資料；按「中斷連結」、開新對話或伺服器重啟就消失。助理看不到你的密碼，也不該要求你在對話裡輸入密碼。
         </p>
       </div>
     </AppModal>

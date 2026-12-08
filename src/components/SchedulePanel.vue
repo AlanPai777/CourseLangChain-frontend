@@ -91,8 +91,7 @@
         <Icon icon="mingcute:warning-line" class="h-5 w-5" aria-hidden="true" />
         <div class="flex flex-col gap-2">
           <p>
-            這台裝置保存的課表有 {{ held.length }} 門課沒在課表裡，先保留在這台裝置。
-            <template v-if="otherTermNote">{{ otherTermNote }}</template>
+            這台裝置保存的課表有 {{ held.length }} 門課沒在課表裡，先保留在這台裝置。<template v-if="otherTermNote">{{ otherTermNote }}</template>
           </p>
           <ul class="list-disc pl-5 text-sm">
             <li v-for="c in held" :key="c.course_id">

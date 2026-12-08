@@ -27,8 +27,7 @@
         <details class="text-sm">
           <summary class="cursor-pointer text-gray-600">編號為什麼是這些數字？</summary>
           <p class="mt-2 text-gray-600">
-            編號以 100 均分（目前間距 {{ step }}），拉開是為了日後想在中間插一門新的課時，不必把後面整串重編。
-            填的數字只決定先後，選課系統會重新編成第 1、2、3…志願。
+            編號以 100 均分（目前間距 {{ step }}），拉開是為了日後想在中間插一門新的課時，不必把後面整串重編。填的數字只決定先後，選課系統會重新編成第 1、2、3…志願。
           </p>
         </details>
 
@@ -110,9 +109,7 @@
             <details>
               <summary class="cursor-pointer text-gray-600">建議是怎麼算的？</summary>
               <p class="mt-2 text-xs text-gray-600">
-                體育最多算 1 門（選上一門後，後面的體育不分發），通識逐門相加。
-                建議只看選上機率，不知道你比較想上哪一門；最想上的課被往後移的話，套用後可以再手動調回來。
-                <template v-if="!suggestion.exact">課程較多，這是近似的排法。</template>
+                體育最多算 1 門（選上一門後，後面的體育不分發），通識逐門相加。建議只看選上機率，不知道你比較想上哪一門；最想上的課被往後移的話，套用後可以再手動調回來。<template v-if="!suggestion.exact">課程較多，這是近似的排法。</template>
               </p>
             </details>
             <div class="flex flex-wrap gap-2">
